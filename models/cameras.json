@@ -55,9 +55,9 @@
     "label": "Khu Nữ",
     "sub": "Chậu đôi · Gương LED · 5 buồng",
     "kicker": "Module 02 / 05",
-    "pos": [10.03, 1.37, -1.685],
-    "target": [10.03, 0.898, 0.617],
-    "fov": 58,
+    "pos": [9.05, 1.48, -5.25],
+    "target": [9.95, 1.22, -1.25],
+    "fov": 56,
     "specs": [
       ["Khu rửa tay", "2 chậu cùng phía · Inox 304"],
       ["Số lượng buồng", "5 buồng kín đáo · Khóa chỉ báo"],

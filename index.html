@@ -523,6 +523,72 @@ Promise.all([
   tuneMaterials(propsGltf.scene, false);
   scene.add(upodGltf.scene, propsGltf.scene);
 
+  // Repair rear technical water tank (fill missing vertical cylinder wall inside the 6 rib rings
+  // and add clean graphite roof rim over the open utility enclosure!)
+  upodGltf.scene.updateMatrixWorld(true);
+  const ribBox = new THREE.Box3();
+  const encBox = new THREE.Box3();
+  upodGltf.scene.traverse(obj => {
+    if (!obj.isMesh) return;
+    const nm = (obj.name || '').toLowerCase();
+    if (nm.includes('gân_tăng_cứng')) {
+      ribBox.expandByObject(obj);
+    }
+    if (nm.includes('eq_bệ_kỹ_thuật') || nm.includes('eq_che_trước')) {
+      encBox.expandByObject(obj);
+    }
+  });
+  if (!ribBox.isEmpty()) {
+    const rSize = new THREE.Vector3(); const rCenter = new THREE.Vector3();
+    ribBox.getSize(rSize); ribBox.getCenter(rCenter);
+    const radius = Math.max(0.32, Math.min(rSize.x, rSize.z) * 0.43);
+    const tankH = Math.max(1.35, rSize.y + 0.14);
+    const tankBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius, tankH, 28),
+      new THREE.MeshStandardMaterial({ color: '#9cc4c1', roughness: 0.42, metalness: 0.08 })
+    );
+    tankBody.position.set(rCenter.x, rCenter.y - 0.04, rCenter.z);
+    tankBody.castShadow = true;
+    tankBody.receiveShadow = true;
+    scene.add(tankBody);
+    // Solid water tank lid seated below the top collar
+    const tankCap = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 1.01, radius * 1.01, 0.06, 28),
+      new THREE.MeshStandardMaterial({ color: '#83aeaa', roughness: 0.38, metalness: 0.12 })
+    );
+    tankCap.position.set(rCenter.x, ribBox.max.y - 0.02, rCenter.z);
+    tankCap.castShadow = true;
+    scene.add(tankCap);
+    // Solid vertical steel stand down to platform base
+    const baseY = encBox.isEmpty() ? 0.0 : encBox.min.y;
+    const legH = Math.max(0.2, tankBody.position.y - tankH * 0.5 - baseY);
+    const tankStand = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.94, radius * 0.94, legH, 24),
+      new THREE.MeshStandardMaterial({ color: '#2b3336', roughness: 0.45, metalness: 0.65 })
+    );
+    tankStand.position.set(rCenter.x, baseY + legH * 0.5, rCenter.z);
+    tankStand.castShadow = true;
+    scene.add(tankStand);
+  }
+  if (!encBox.isEmpty()) {
+    const eSize = new THREE.Vector3(); const eCenter = new THREE.Vector3();
+    encBox.getSize(eSize); encBox.getCenter(eCenter);
+    // Clean graphite steel coping frame along top of the utility bay enclosure
+    const coping = new THREE.Mesh(
+      new THREE.BoxGeometry(eSize.x + 0.04, 0.05, eSize.z + 0.04),
+      new THREE.MeshStandardMaterial({ color: '#2a3235', roughness: 0.38, metalness: 0.72 })
+    );
+    coping.position.set(eCenter.x, encBox.max.y + 0.015, eCenter.z);
+    // Inner floor slab so utility bay never looks hollow from above
+    const bayFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(eSize.x - 0.08, 0.08, eSize.z - 0.08),
+      new THREE.MeshStandardMaterial({ color: '#c8c6c0', roughness: 0.78 })
+    );
+    bayFloor.position.set(eCenter.x, encBox.min.y + 0.06, eCenter.z);
+    bayFloor.receiveShadow = true;
+    scene.add(bayFloor);
+  }
+
   loaderFill.style.width = '100%';
   setTimeout(() => loaderEl.classList.add('hide'), 220);
   setOrbitState(true);
