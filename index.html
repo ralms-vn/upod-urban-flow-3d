@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>U-POD · Urban Flow — 3D Interactive Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --glass: rgba(14, 20, 22, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --accent: #3eb5a8;
+    --accent-soft: rgba(62, 181, 168, 0.22);
+    --text: #f3f5f4;
+    --muted: rgba(243, 245, 244, 0.68);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #101618; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: var(--text); }
+  #canvas-wrap { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Loading overlay */
+  #loader {
+    position: fixed; inset: 0; z-index: 50;
+    background: linear-gradient(145deg, #0d1517 0%, #162426 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+  }
+  #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .loader-brand { font-size: 26px; font-weight: 700; letter-spacing: 0.16em; color: #fff; }
+  .loader-sub { font-size: 13px; color: var(--muted); }
+  .loader-bar { width: 280px; height: 4px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+  .loader-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3eb5a8, #e6c675); transition: width 0.25s ease; }
+
+  /* Brand Header */
+  .brand-card {
+    position: fixed; top: 20px; left: 22px; z-index: 10;
+    background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border); border-radius: 14px;
+    padding: 12px 18px; display: flex; flex-direction: column; gap: 3px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.32);
+  }
+  .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.12em; display: flex; align-items: center; gap: 8px; }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .brand-sub { font-size: 11.5px; color: var(--muted); letter-spacing: 0.02em; }
+
+  /* Top-right controls */
+  .top-actions {
+    position: fixed; top: 20px; right: 22px; z-index: 10;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .pill-btn {
+    background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border); color: var(--text);
+    border-radius: 99px; padding: 9px 15px; font-size: 12px; font-weight: 500;
+    cursor: pointer; font-family: inherit; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .pill-btn:hover { background: rgba(255,255,255,0.14); }
+  .pill-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #fff; }
+
+  /* Bottom-left Info Card */
+  .info-card {
+    position: fixed; bottom: 86px; left: 22px; z-index: 10;
+    background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border); border-radius: 14px;
+    padding: 13px 18px; min-width: 260px; max-width: 320px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.32);
+  }
+  .info-kicker { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); font-weight: 600; }
+  .info-title { font-size: 19px; font-weight: 700; margin-top: 2px; }
+  .info-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .info-specs { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; flex-direction: column; gap: 5px; }
+  .spec-row { display: flex; justify-content: space-between; gap: 12px; font-size: 11.2px; }
+  .spec-k { color: var(--muted); }
+  .spec-v { color: #f3f5f4; font-weight: 600; text-align: right; }
+
+  /* Time of day control */
+  .tod-card {
+    position: fixed; bottom: 86px; right: 22px; z-index: 10;
+    background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border); border-radius: 14px;
+    padding: 11px 16px; width: 228px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.32);
+  }
+  .tod-row { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 8px; }
+  .tod-time { font-weight: 700; color: #f3d284; }
+  input[type="range"] {
+    width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px;
+  }
+
+  /* Bottom Navigation Bar (Modules) */
+  .nav-bar {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 10;
+    background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border); border-radius: 99px;
+    padding: 6px; display: flex; gap: 4px; max-width: calc(100vw - 24px); overflow-x: auto;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.38);
+  }
+  .nav-btn {
+    border: none; background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 12.5px; font-weight: 500;
+    padding: 9px 15px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+    transition: all 0.22s ease;
+  }
+  .nav-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+  .nav-btn.active { color: #091314; background: #fff; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.22); }
+
+  /* FPS hint */
+  .hint { position: fixed; top: 88px; left: 24px; z-index: 9; font-size: 11px; color: rgba(255,255,255,0.62); pointer-events: none; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
+
+  @media (max-width: 780px) {
+    .info-card, .tod-card { display: none; }
+    .nav-btn { padding: 8px 11px; font-size: 11.5px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="loader">
+  <div class="loader-brand">U-POD · URBAN FLOW</div>
+  <div class="loader-sub" id="loader-text">Đang tải mô hình 3D tương tác...</div>
+  <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+</div>
+
+<div id="canvas-wrap"></div>
+
+<div class="brand-card">
+  <div class="brand-title"><span class="brand-dot"></span>U-POD · URBAN FLOW</div>
+  <div class="brand-sub">Thiết kế nhà vệ sinh công cộng di động · 5 module</div>
+</div>
+<div class="hint">Kéo chuột để xoay · Cuộn để zoom · Chuột phải để kéo ngang</div>
+
+<div class="top-actions">
+  <button class="pill-btn active" id="btn-orbit">⏸ Dừng xoay</button>
+  <button class="pill-btn" id="btn-reset">↺ Đặt lại</button>
+  <button class="pill-btn" id="btn-full">⛶ Toàn màn hình</button>
+</div>
+
+<div class="info-card">
+  <div class="info-kicker" id="info-kicker">Ngoại thất · Công viên</div>
+  <div class="info-title" id="info-title">Tổng thể</div>
+  <div class="info-sub" id="info-sub">Công viên &amp; tổ hợp U-POD</div>
+  <div class="info-specs" id="info-specs"></div>
+</div>
+
+<div class="tod-card">
+  <div class="tod-row"><span>Ánh sáng trong ngày</span><span class="tod-time" id="tod-label">16:00</span></div>
+  <input type="range" id="tod-slider" min="6" max="21" step="0.1" value="16.0" />
+</div>
+
+<nav class="nav-bar" id="nav-bar"></nav>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const wrap = document.getElementById('canvas-wrap');
+const loaderEl = document.getElementById('loader');
+const loaderFill = document.getElementById('loader-fill');
+const loaderText = document.getElementById('loader-text');
+
+// ------------------------------------------------------------------
+// 1. Renderer, Scene & Camera
+// ------------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.16;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#c8dce8');
+scene.fog = new THREE.Fog('#cfe0e8', 38, 125);
+
+// Bright neutral PMREM environment map so ALL mirrors, stainless steel, brass & graphite frames reflect sky/light (never black!)
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTexture;
+scene.environmentIntensity = 0.85;
+
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 300);
+camera.position.set(-11.5, 6.8, 20.5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 0.8;
+controls.maxDistance = 65;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.65;
+controls.target.set(5.4, 1.3, -1.5);
+controls.update();
+
+// ------------------------------------------------------------------
+// 2. Dynamic Daylight / Golden Hour / Night Lighting
+// ------------------------------------------------------------------
+const hemiLight = new THREE.HemisphereLight('#d9eeff', '#5d6b52', 0.95);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight('#fff1d6', 2.8);
+sunLight.position.set(-22, 18, 16);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 2;
+sunLight.shadow.camera.far = 90;
+const sd = 28;
+sunLight.shadow.camera.left = -sd;
+sunLight.shadow.camera.right = sd;
+sunLight.shadow.camera.top = sd;
+sunLight.shadow.camera.bottom = -sd;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+
+// Warm interior LED point lights for all 5 modules (glow up nicely at dusk/night!)
+const interiorLights = [];
+[
+  [1.4, 2.15, -2.5], [1.4, 2.15, -4.6],   // Nam
+  [9.4, 2.15, -2.5], [9.4, 2.15, -4.6],   // Nữ
+  [3.4, 2.10, -4.0],                      // Tiếp cận
+  [5.4, 2.10, -4.0],                      // Gia đình
+  [7.4, 2.10, -4.0],                      // Thay tã
+].forEach(([x, y, z]) => {
+  const pl = new THREE.PointLight('#ffdca8', 2.4, 8.5, 1.6);
+  pl.position.set(x, y, z);
+  scene.add(pl);
+  interiorLights.push(pl);
+});
+
+// Subtle sky dome shader
+const skyGeo = new THREE.SphereGeometry(180, 32, 16);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    topColor: { value: new THREE.Color('#4a84b8') },
+    bottomColor: { value: new THREE.Color('#dce6ec') },
+    offset: { value: 12 },
+    exponent: { value: 0.6 },
+  },
+  vertexShader: `
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragmentShader: `
+    uniform vec3 topColor; uniform vec3 bottomColor; uniform float offset; uniform float exponent;
+    varying vec3 vWorldPos;
+    void main() {
+      float h = normalize(vWorldPos + vec3(0.0, offset, 0.0)).y;
+      gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
+    }`
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+function updateTimeOfDay(hour) {
+  const hh = Math.floor(hour);
+  const mm = Math.round((hour - hh) * 60);
+  document.getElementById('tod-label').textContent =
+    `${String(hh).padStart(2,'0')}:${String(mm === 60 ? 0 : mm).padStart(2,'0')}`;
+
+  // Sun arc from 6:00 (east) to 18:30 (west)
+  const t = Math.max(0, Math.min(1, (hour - 6) / 12.5));
+  const elev = Math.sin(t * Math.PI);
+  const az = (t - 0.5) * Math.PI * 1.1;
+  sunLight.position.set(Math.sin(az) * 32, Math.max(1.5, elev * 28), Math.cos(az) * 26);
+
+  const isNight = hour >= 19.0 || hour <= 6.2;
+  const isGolden = !isNight && (hour < 8.5 || hour > 15.8);
+
+  if (isNight) {
+    sunLight.intensity = 0.25;
+    sunLight.color.set('#7fa2d8');
+    hemiLight.intensity = 0.45;
+    hemiLight.color.set('#384d6c');
+    hemiLight.groundColor.set('#18221c');
+    scene.environmentIntensity = 0.35;
+    skyMat.uniforms.topColor.value.set('#08101c');
+    skyMat.uniforms.bottomColor.value.set('#1b2a3c');
+    scene.fog.color.set('#131f2e');
+    renderer.toneMappingExposure = 1.15;
+    interiorLights.forEach(l => l.intensity = 8.0);
+  } else if (isGolden) {
+    sunLight.intensity = 3.0;
+    sunLight.color.set('#ffd29b');
+    hemiLight.intensity = 1.0;
+    hemiLight.color.set('#ffe2c2');
+    hemiLight.groundColor.set('#5c634a');
+    scene.environmentIntensity = 0.88;
+    skyMat.uniforms.topColor.value.set('#4c76a8');
+    skyMat.uniforms.bottomColor.value.set('#f0cfb0');
+    scene.fog.color.set('#e0cab6');
+    renderer.toneMappingExposure = 1.14;
+    interiorLights.forEach(l => l.intensity = 4.2);
+  } else {
+    sunLight.intensity = 2.8;
+    sunLight.color.set('#fff6e5');
+    hemiLight.intensity = 1.15;
+    hemiLight.color.set('#d9efff');
+    hemiLight.groundColor.set('#6d7c60');
+    scene.environmentIntensity = 0.98;
+    skyMat.uniforms.topColor.value.set('#3d82c4');
+    skyMat.uniforms.bottomColor.value.set('#dcebf4');
+    scene.fog.color.set('#d4e4ee');
+    renderer.toneMappingExposure = 1.10;
+    interiorLights.forEach(l => l.intensity = 2.4);
+  }
+}
+updateTimeOfDay(16.0);
+document.getElementById('tod-slider').addEventListener('input', e => updateTimeOfDay(parseFloat(e.target.value)));
+
+// ------------------------------------------------------------------
+// 3. Real 2K PBR Concrete Paver Plaza + Lush Lawns
+// ------------------------------------------------------------------
+const texLoader = new THREE.TextureLoader();
+const pDiff = texLoader.load('./textures/concrete_tiles_02_Diffuse.jpg');
+const pNorm = texLoader.load('./textures/concrete_tiles_02_nor_gl.jpg');
+const pRough = texLoader.load('./textures/concrete_tiles_02_Rough.jpg');
+pDiff.colorSpace = THREE.SRGBColorSpace;
+[pDiff, pNorm, pRough].forEach(tx => {
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  tx.repeat.set(34, 30);
+  tx.anisotropy = 8;
+});
+const plazaMat = new THREE.MeshStandardMaterial({
+  map: pDiff, normalMap: pNorm, roughnessMap: pRough,
+  color: '#e5e3de', roughness: 0.92, metalness: 0.0,
+});
+const plaza = new THREE.Mesh(new THREE.PlaneGeometry(140, 120), plazaMat);
+plaza.rotation.x = -Math.PI / 2;
+plaza.position.set(5.4, -0.02, -1.0);
+plaza.receiveShadow = true;
+scene.add(plaza);
+
+// Lush green park lawns framing rear & sides (Three.js Y-up: -Z is rear!)
+const lawnMat = new THREE.MeshStandardMaterial({ color: '#3b5e2a', roughness: 0.94 });
+function addLawn(cx, cz, sx, sz) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.06, sz), lawnMat);
+  m.position.set(cx, 0.01, cz);
+  m.receiveShadow = true;
+  scene.add(m);
+}
+addLawn(5.4, -24.0, 140, 22);   // Rear lawn
+addLawn(-26.0, -2.0, 28, 68);   // Left lawn
+addLawn(37.0, -2.0, 28, 68);    // Right lawn
+
+// ------------------------------------------------------------------
+// 4. Lightweight InstancedMesh Nature (60 FPS! Grass + Flowers + Shrubs + Trees!)
+// ------------------------------------------------------------------
+const dummy = new THREE.Object3D();
+const grassTuftsData = [];
+
+// Instanced waving grass blades (600 tufts -> 1 draw call!)
+const bladeGeo = new THREE.ConeGeometry(0.11, 0.52, 4);
+bladeGeo.translate(0, 0.26, 0);
+const bladeMat = new THREE.MeshStandardMaterial({ color: '#4c7830', roughness: 0.88 });
+const grassPositions = [];
+const lawnRects = [
+  [-20, 31, -33, -13.5, 340],
+  [-32, -12.5, -13, 16, 130],
+  [23.5, 42, -13, 16, 130],
+];
+for (const [x0, x1, z0, z1, cnt] of lawnRects) {
+  for (let i = 0; i < cnt; i++) {
+    grassPositions.push([
+      x0 + Math.random() * (x1 - x0),
+      0.03,
+      z0 + Math.random() * (z1 - z0),
+      Math.random() * Math.PI * 2,
+      0.8 + Math.random() * 1.15,
+      Math.random() * 6.28,
+    ]);
+  }
+}
+const grassMesh = new THREE.InstancedMesh(bladeGeo, bladeMat, grassPositions.length);
+grassMesh.receiveShadow = true;
+const gCol = new THREE.Color();
+grassPositions.forEach((p, i) => {
+  gCol.setHSL(0.26 + (Math.random() - 0.5) * 0.05, 0.42, 0.26 + Math.random() * 0.14);
+  grassMesh.setColorAt(i, gCol);
+  dummy.position.set(p[0], p[1], p[2]);
+  dummy.rotation.set(0, p[3], 0);
+  dummy.scale.set(p[4], p[4] * (0.8 + Math.random() * 0.6), p[4]);
+  dummy.updateMatrix();
+  grassMesh.setMatrixAt(i, dummy.matrix);
+});
+scene.add(grassMesh);
+
+// Instanced wildflowers (140 blooms -> 1 draw call!)
+const flGeo = new THREE.IcosahedronGeometry(0.11, 1);
+const flMat = new THREE.MeshStandardMaterial({ roughness: 0.65 });
+const flMesh = new THREE.InstancedMesh(flGeo, flMat, 140);
+const fPalette = ['#f2c14e', '#e86f51', '#f4f0e6', '#9b7fd1', '#f59e0b'];
+for (let i = 0; i < 140; i++) {
+  const gp = grassPositions[Math.floor(Math.random() * grassPositions.length)];
+  dummy.position.set(gp[0], 0.34 + Math.random() * 0.14, gp[2]);
+  const s = 0.7 + Math.random() * 0.7;
+  dummy.scale.set(s, s * 0.7, s);
+  dummy.rotation.set(0, Math.random() * 6, 0);
+  dummy.updateMatrix();
+  flMesh.setMatrixAt(i, dummy.matrix);
+  flMesh.setColorAt(i, new THREE.Color(fPalette[i % fPalette.length]));
+}
+scene.add(flMesh);
+
+// Natural alpha-cutout leaf-cluster trees (18 trees -> lightweight InstancedMesh leaf cards!)
+function makeLeafClusterTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  const cols = ['#2d5620', '#3d6f29', '#4f8334', '#63963f', '#355f24'];
+  for (let i = 0; i < 42; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const rad = Math.random() * 88;
+    const x = 128 + Math.cos(ang) * rad;
+    const y = 128 + Math.sin(ang) * rad;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.random() * Math.PI * 2);
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 26 + Math.random() * 14, 13 + Math.random() * 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const treeCoords = [
+  [-10.5, -16.5, 1.15], [-1.5, -19.0, 1.10], [8.8, -20.5, 1.25], [19.5, -17.5, 1.15],
+  [-17.5, -8.0, 1.20],  [-18.5, 5.5, 1.05],  [27.5, -8.5, 1.22], [28.5, 5.5, 1.05],
+  [-21.0, -21.5, 1.35], [-12.0, -26.0, 1.30], [2.5, -27.5, 1.40], [15.5, -26.0, 1.30],
+  [25.5, -22.5, 1.25],  [-24.5, -1.5, 1.25],  [33.5, -1.5, 1.25], [-14.0, 14.5, 1.0],
+  [24.5, 14.5, 1.0],    [5.4, -29.5, 1.35],
+];
+const trunkGeo = new THREE.CylinderGeometry(0.11, 0.25, 3.6, 8);
+trunkGeo.translate(0, 1.8, 0);
+const trunkMat = new THREE.MeshStandardMaterial({ color: '#4c3828', roughness: 0.92 });
+const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCoords.length);
+trunks.castShadow = true;
+
+// Crossed alpha-cutout foliage cards per tree = feathery natural tree crown!
+const cardsPerTree = 22;
+const leafCardGeo = new THREE.PlaneGeometry(2.3, 2.3);
+const leafCardMat = new THREE.MeshStandardMaterial({
+  map: makeLeafClusterTexture(),
+  alphaTest: 0.45,
+  side: THREE.DoubleSide,
+  roughness: 0.78,
+});
+const crowns = new THREE.InstancedMesh(leafCardGeo, leafCardMat, treeCoords.length * cardsPerTree);
+crowns.castShadow = true;
+crowns.receiveShadow = true;
+
+const leafColors = ['#9cb887', '#b6cf9c', '#88a675', '#c3d9a8'];
+treeCoords.forEach(([x, z, sc], i) => {
+  dummy.position.set(x, 0, z);
+  dummy.rotation.set(0, i * 1.1, 0);
+  dummy.scale.set(sc, sc, sc);
+  dummy.updateMatrix();
+  trunks.setMatrixAt(i, dummy.matrix);
+
+  for (let j = 0; j < cardsPerTree; j++) {
+    const phi = Math.acos(1 - 2 * ((j + 0.5) / cardsPerTree));
+    const theta = Math.PI * (1 + Math.sqrt(5)) * j + i;
+    const rad = (0.75 + (j % 3) * 0.45) * sc;
+    const cx = x + Math.sin(phi) * Math.cos(theta) * rad * 1.25;
+    const cy = (4.3 + Math.cos(phi) * 1.15) * sc;
+    const cz = z + Math.sin(phi) * Math.sin(theta) * rad * 1.25;
+    dummy.position.set(cx, cy, cz);
+    dummy.rotation.set(
+      (Math.random() - 0.5) * 0.9,
+      theta + (j % 2 === 0 ? 0 : Math.PI / 2),
+      (Math.random() - 0.5) * 0.6
+    );
+    const cs = (0.75 + (j % 4) * 0.18) * sc;
+    dummy.scale.set(cs, cs, cs);
+    dummy.updateMatrix();
+    crowns.setMatrixAt(i * cardsPerTree + j, dummy.matrix);
+    crowns.setColorAt(i * cardsPerTree + j, new THREE.Color(leafColors[(i + j) % leafColors.length]));
+  }
+});
+scene.add(trunks, crowns);
+
+// Fill the 6 wooden planter boxes on the plaza with lush foliage & flowers!
+const planterCoords = [
+  [-2.8, 2.5], [13.6, 2.5], [-2.8, 7.0], [13.6, 7.0], [-2.8, 11.5], [13.6, 11.5],
+];
+const pLeafGeo = new THREE.PlaneGeometry(0.92, 0.92);
+const pLeafMesh = new THREE.InstancedMesh(pLeafGeo, leafCardMat, planterCoords.length * 8);
+pLeafMesh.castShadow = true;
+const pBloomMesh = new THREE.InstancedMesh(flGeo, flMat, planterCoords.length * 5);
+planterCoords.forEach(([px, pz], i) => {
+  for (let j = 0; j < 8; j++) {
+    dummy.position.set(px + (Math.random() - 0.5) * 0.55, 0.56 + Math.random() * 0.25, pz + (Math.random() - 0.5) * 0.55);
+    dummy.rotation.set((Math.random() - 0.5) * 0.6, j * 0.8, (Math.random() - 0.5) * 0.6);
+    const s = 0.65 + Math.random() * 0.45;
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    pLeafMesh.setMatrixAt(i * 8 + j, dummy.matrix);
+    pLeafMesh.setColorAt(i * 8 + j, new THREE.Color(leafColors[j % leafColors.length]));
+  }
+  for (let k = 0; k < 5; k++) {
+    dummy.position.set(px + (Math.random() - 0.5) * 0.55, 0.72 + Math.random() * 0.16, pz + (Math.random() - 0.5) * 0.55);
+    dummy.scale.set(0.75, 0.55, 0.75);
+    dummy.rotation.set(0, Math.random() * 6, 0);
+    dummy.updateMatrix();
+    pBloomMesh.setMatrixAt(i * 5 + k, dummy.matrix);
+    pBloomMesh.setColorAt(i * 5 + k, new THREE.Color(fPalette[(i + k) % fPalette.length]));
+  }
+});
+scene.add(pLeafMesh, pBloomMesh);
+
+// Instanced shrubs framing lawn borders (34 shrubs -> 1 draw call, rich deep park greens!)
+const shrubColors = ['#2b5120', '#386327', '#44722e', '#315923'];
+const shrubGeo = new THREE.IcosahedronGeometry(0.62, 2);
+const shrubMat = new THREE.MeshStandardMaterial({ roughness: 0.82 });
+const shrubs = new THREE.InstancedMesh(shrubGeo, shrubMat, 34);
+shrubs.castShadow = true;
+shrubs.receiveShadow = true;
+for (let i = 0; i < 34; i++) {
+  let sx, sz;
+  if (i < 18) { sx = -14 + i * 2.25; sz = -14.0 - Math.random() * 1.8; }
+  else if (i < 26) { sx = -13.5 - Math.random() * 1.6; sz = -11 + (i - 18) * 3.1; }
+  else { sx = 24.5 + Math.random() * 1.6; sz = -11 + (i - 26) * 3.1; }
+  const s = 0.75 + Math.random() * 0.75;
+  dummy.position.set(sx, 0.35 * s, sz);
+  dummy.scale.set(s * 1.25, s * 0.72, s * 1.15);
+  dummy.rotation.set(0, Math.random() * 6, 0);
+  dummy.updateMatrix();
+  shrubs.setMatrixAt(i, dummy.matrix);
+  shrubs.setColorAt(i, new THREE.Color(shrubColors[i % shrubColors.length]));
+}
+scene.add(shrubs);
+
+// ------------------------------------------------------------------
+// 5. Load Camera Presets & GLB Assets
+// ------------------------------------------------------------------
+let cameras = [];
+let activeIdx = 0;
+let camAnim = null;
+
+function setOrbitState(on) {
+  controls.autoRotate = on;
+  controls.autoRotateSpeed = 0.65;
+  const btn = document.getElementById('btn-orbit');
+  btn.classList.toggle('active', on);
+  btn.textContent = on ? '⏸ Dừng xoay' : '▶ Tự xoay 360°';
+}
+
+function flyToCamera(idx, keepOrbit = false) {
+  const c = cameras[idx];
+  if (!c) return;
+  activeIdx = idx;
+  document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.getElementById('info-kicker').textContent = c.kicker || (idx < 3 ? 'Ngoại thất · Công viên' : `Module 0${idx - 2} / 05`);
+  document.getElementById('info-title').textContent = c.label;
+  document.getElementById('info-sub').textContent = c.sub;
+  const specsEl = document.getElementById('info-specs');
+  specsEl.innerHTML = (c.specs || []).map(([k, v]) => `<div class="spec-row"><span class="spec-k">${k}</span><span class="spec-v">${v}</span></div>`).join('');
+  if (!keepOrbit) setOrbitState(false);
+
+  camAnim = {
+    t0: performance.now(),
+    dur: 1150,
+    p0: camera.position.clone(),
+    p1: new THREE.Vector3(...c.pos),
+    tStart: controls.target.clone(),
+    tEnd: new THREE.Vector3(...c.target),
+    f0: camera.fov,
+    f1: c.fov || 48,
+  };
+}
+
+const gltfLoader = new GLTFLoader();
+let loadedPct = { upod: 0, props: 0 };
+function refreshLoad() {
+  const total = Math.round(loadedPct.upod * 0.45 + loadedPct.props * 0.55);
+  loaderFill.style.width = `${total}%`;
+}
+
+Promise.all([
+  fetch('./models/cameras.json').then(r => r.json()),
+  new Promise((res, rej) => gltfLoader.load('./models/upod_main.glb', res, p => {
+    if (p.total) loadedPct.upod = (p.loaded / p.total) * 100;
+    loaderText.textContent = 'Đang tải mô hình U-POD & 5 module nội thất...';
+    refreshLoad();
+  }, rej)),
+  new Promise((res, rej) => gltfLoader.load('./models/park_props.glb', res, p => {
+    if (p.total) loadedPct.props = (p.loaded / p.total) * 100;
+    loaderText.textContent = 'Đang tải bàn ghế, bồn cây & đèn công viên thật...';
+    refreshLoad();
+  }, rej)),
+]).then(([cams, upodGltf, propsGltf]) => {
+  cameras = cams;
+  const nav = document.getElementById('nav-bar');
+  cameras.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'nav-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = c.label;
+    btn.onclick = () => flyToCamera(i);
+    nav.appendChild(btn);
+  });
+
+  [upodGltf.scene, propsGltf.scene].forEach(root => {
+    root.traverse(obj => {
+      if (!obj.isMesh) return;
+      // Hide modular street seating connector export artifacts (_4, _5, _6, _7 = connector_30/45/60/90)
+      const on = (obj.name || '').toLowerCase();
+      if (/ph_modular_street_seating_bench[lr]\d+_[4567]$/.test(on) || on.includes('connector_')) {
+        obj.visible = false;
+        return;
+      }
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(m => {
+        if (!m) return;
+        const mn = (m.name || '').toLowerCase();
+        // Mirrors: crisp bright silver reflection (never black!)
+        if (mn.includes('gương') || mn.includes('guong') || mn.includes('mirror')) {
+          m.color?.set('#dce6eb');
+          m.metalness = 1.0;
+          m.roughness = 0.04;
+          m.envMapIntensity = 1.8;
+        }
+        // Stainless steel (inox) & brass: bright metallic sheen
+        else if (mn.includes('inox') || mn.includes('đồng') || mn.includes('dong')) {
+          m.metalness = 0.92;
+          m.roughness = Math.min(m.roughness ?? 0.25, 0.26);
+          m.envMapIntensity = 1.55;
+        }
+        // Graphite steel / aluminum exterior frames & street lamps: lift dark base so bevels shine
+        else if (mn.includes('graphite') || mn.includes('khung') || mn.includes('nhôm') || mn.includes('steel') || (m.metalness >= 0.5)) {
+          m.envMapIntensity = 1.4;
+          if (m.color && m.color.r < 0.08 && m.color.g < 0.08 && m.color.b < 0.08) {
+            m.color.set('#2c3438');
+          }
+          if (m.roughness > 0.45) m.roughness = 0.34;
+        }
+        m.needsUpdate = true;
+      });
+    });
+    scene.add(root);
+  });
+
+  loaderFill.style.width = '100%';
+  setTimeout(() => loaderEl.classList.add('hide'), 280);
+  // Start immediately with smooth 360° auto-rotation enabled!
+  setOrbitState(true);
+  flyToCamera(0, true);
+}).catch(err => {
+  console.error(err);
+  loaderText.textContent = 'Lỗi tải file 3D — hãy mở qua local server (http://localhost).';
+});
+
+// UI buttons
+document.getElementById('btn-orbit').addEventListener('click', () => {
+  setOrbitState(!controls.autoRotate);
+});
+document.getElementById('btn-reset').addEventListener('click', () => flyToCamera(0, true));
+document.getElementById('btn-full').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.();
+  } else {
+    document.exitFullscreen?.();
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  document.getElementById('btn-full').textContent = document.fullscreenElement ? '✕ Thoát' : '⛶ Toàn màn hình';
+});
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ------------------------------------------------------------------
+// 6. Smooth 60 FPS Render Loop
+// ------------------------------------------------------------------
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (camAnim) {
+    const u = Math.min(1, (now - camAnim.t0) / camAnim.dur);
+    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    camera.position.lerpVectors(camAnim.p0, camAnim.p1, e);
+    controls.target.lerpVectors(camAnim.tStart, camAnim.tEnd, e);
+    camera.fov = THREE.MathUtils.lerp(camAnim.f0, camAnim.f1, e);
+    camera.updateProjectionMatrix();
+    if (u >= 1) camAnim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
