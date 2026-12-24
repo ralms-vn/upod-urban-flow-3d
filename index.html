@@ -338,7 +338,20 @@ plaza.position.set(5.4, -0.02, -1.0);
 plaza.receiveShadow = true;
 scene.add(plaza);
 
-const lawnMat = new THREE.MeshStandardMaterial({ color: '#395b27', roughness: 0.95 });
+// REAL 2K PBR leafy_grass turf (replaces flat green boxes!)
+const gDiff = texLoader.load('./textures/leafy_grass_Diffuse.jpg');
+const gNorm = texLoader.load('./textures/leafy_grass_nor_gl.jpg');
+const gRough = texLoader.load('./textures/leafy_grass_Rough.jpg');
+gDiff.colorSpace = THREE.SRGBColorSpace;
+[gDiff, gNorm, gRough].forEach(tx => {
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  tx.repeat.set(22, 22);
+  tx.anisotropy = 8;
+});
+const lawnMat = new THREE.MeshStandardMaterial({
+  map: gDiff, normalMap: gNorm, roughnessMap: gRough,
+  color: '#c8d4b2', roughness: 0.96, metalness: 0.0,
+});
 [[5.4, -24.0, 140, 22], [-26.0, -2.0, 28, 68], [37.0, -2.0, 28, 68]].forEach(([cx, cz, sx, sz]) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.06, sz), lawnMat);
   m.position.set(cx, 0.01, cz);
@@ -396,6 +409,21 @@ function tuneMaterials(root, forceDoubleSide = false) {
     if (/ph_modular_street_seating_bench[lr]\d+_[4567]$/.test(on) || on.includes('connector_')) {
       obj.visible = false;
       return;
+    }
+    // Hide stray clipping parts poking out of the Nam front-left exterior corner:
+    // - sliding door rails (group_8/9)
+    // - corner bracket plates z-fighting with base skirt (group_30..34)
+    if (/^group_(8|9|30|31|32|33|34)(\.\d+)?$/.test(on)) {
+      obj.visible = false;
+      return;
+    }
+    // Hide ONLY the sink/pipe/faucet pieces whose world bounding box pokes outside the Nam front-left corner (X < 0.02, Z > -0.45)
+    if (/(bẫy_nước|chân_vòi|mắt_cảm_biến|nắp_xả|ron_xả|thoát_về_tường|vòi_tự_động|đầu_tạo_bọt|ống_thu|thân_sứ)/.test(on)) {
+      const bb = new THREE.Box3().setFromObject(obj);
+      if (bb.min.x < 0.02 && bb.max.x > -0.5 && bb.max.z > -0.45 && bb.min.z < 0.5) {
+        obj.visible = false;
+        return;
+      }
     }
     obj.castShadow = true;
     obj.receiveShadow = true;
