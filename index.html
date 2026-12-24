@@ -833,6 +833,130 @@ Promise.all([
   scene.add(festGroup);
   window._fest = { eqCtx, eqTex, stageBeams, twinkleBulbs, deckEdge, djLed, washL, washR };
 
+  // ------------------------------------------------------------------
+  // 7. ANIMATED WALKING PEOPLE & FESTIVAL CROWD (lightweight 60 FPS entourage)
+  // ------------------------------------------------------------------
+  const peopleGroup = new THREE.Group();
+  const skinPalette = ['#f2d2b6', '#e6be98', '#d9a77e', '#f5d9c3', '#c89268'];
+  const shirtPalette = ['#2f4858', '#d95d39', '#3d7068', '#f2e8cf', '#e9b44c', '#6d597a', '#b56576', '#457b9d', '#e76f51', '#2a9d8f', '#264653', '#f4a261'];
+  const pantsPalette = ['#1f2428', '#333d45', '#4a4e54', '#2c3e50', '#5c5346', '#1e2f36'];
+  const hairPalette = ['#1b1817', '#2c221e', '#3a2b22', '#141212', '#4a3525'];
+
+  // Shared geometries for fast instancing-like draw performance
+  const geoHead = new THREE.SphereGeometry(0.105, 10, 10);
+  const geoHair = new THREE.SphereGeometry(0.112, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6);
+  const geoTorso = new THREE.BoxGeometry(0.32, 0.50, 0.18);
+  const geoLimb = new THREE.CylinderGeometry(0.052, 0.044, 0.68, 7);
+  geoLimb.translate(0, -0.34, 0);
+  const geoArm = new THREE.CylinderGeometry(0.042, 0.036, 0.54, 7);
+  geoArm.translate(0, -0.27, 0);
+  const geoShoe = new THREE.BoxGeometry(0.09, 0.06, 0.16);
+  const matShoe = new THREE.MeshStandardMaterial({ color: '#1b1d1f', roughness: 0.7 });
+
+  function makePerson(seed) {
+    const pick = arr => arr[Math.abs(Math.floor(seed * 13.7 + arr.length * 3.1)) % arr.length];
+    const g = new THREE.Group();
+    const s = 0.94 + ((Math.sin(seed * 19.3) * 0.5 + 0.5) * 0.14); // 1.62m – 1.82m
+    const matSkin = new THREE.MeshStandardMaterial({ color: pick(skinPalette), roughness: 0.65 });
+    const matShirt = new THREE.MeshStandardMaterial({ color: shirtPalette[seed % shirtPalette.length], roughness: 0.78 });
+    const matPants = new THREE.MeshStandardMaterial({ color: pantsPalette[(seed * 3) % pantsPalette.length], roughness: 0.85 });
+    const matHair = new THREE.MeshStandardMaterial({ color: hairPalette[(seed * 5) % hairPalette.length], roughness: 0.8 });
+
+    // Legs pivoted at hip (y = 0.74)
+    const legL = new THREE.Mesh(geoLimb, matPants);
+    legL.position.set(-0.085, 0.74, 0);
+    legL.castShadow = true;
+    const shoeL = new THREE.Mesh(geoShoe, matShoe);
+    shoeL.position.set(0, -0.68, 0.035);
+    legL.add(shoeL);
+
+    const legR = new THREE.Mesh(geoLimb, matPants);
+    legR.position.set(0.085, 0.74, 0);
+    legR.castShadow = true;
+    const shoeR = new THREE.Mesh(geoShoe, matShoe);
+    shoeR.position.set(0, -0.68, 0.035);
+    legR.add(shoeR);
+
+    // Torso
+    const torso = new THREE.Mesh(geoTorso, matShirt);
+    torso.position.set(0, 1.00, 0);
+    torso.castShadow = true;
+
+    // Arms pivoted at shoulder (y = 1.21)
+    const armL = new THREE.Mesh(geoArm, matShirt);
+    armL.position.set(-0.205, 1.21, 0);
+    armL.castShadow = true;
+    const armR = new THREE.Mesh(geoArm, matShirt);
+    armR.position.set(0.205, 1.21, 0);
+    armR.castShadow = true;
+
+    // Head + hair cap
+    const head = new THREE.Mesh(geoHead, matSkin);
+    head.position.set(0, 1.37, 0);
+    head.castShadow = true;
+    const hair = new THREE.Mesh(geoHair, matHair);
+    hair.position.set(0, 1.385, -0.01);
+
+    g.add(legL, legR, torso, armL, armR, head, hair);
+    g.scale.setScalar(s);
+    return { group: g, legL, legR, armL, armR, torso, baseScale: s };
+  }
+
+  // A. 18 Walking pedestrians along clean park & U-POD walkways
+  const walkers = [];
+  const walkPaths = [
+    [[-5.5, 9.2], [16.5, 9.2], 1.15, 0.0],
+    [[16.8, 10.6], [-5.2, 10.6], 0.98, 0.3],
+    [[-6.0, 12.6], [17.0, 12.6], 1.22, 0.65],
+    [[15.5, 14.5], [-4.5, 14.5], 1.05, 0.15],
+    [[-4.0, 16.2], [14.5, 16.2], 1.12, 0.8],
+    [[-8.2, 2.0], [-8.2, 22.0], 1.08, 0.25],
+    [[-9.4, 21.0], [-9.4, -4.0], 0.95, 0.7],
+    [[19.2, -3.5], [19.2, 22.0], 1.10, 0.4],
+    [[20.5, 20.5], [20.5, 2.0], 1.02, 0.85],
+    [[-4.5, -10.2], [15.5, -10.2], 1.06, 0.1],
+    [[15.0, -11.6], [-4.2, -11.6], 0.94, 0.55],
+    [[5.4, 6.2], [5.4, 18.0], 1.14, 0.45],
+    [[2.4, 17.5], [2.4, 6.6], 1.00, 0.2],
+    [[8.6, 6.6], [8.6, 17.8], 1.08, 0.72],
+    [[-3.0, 7.6], [13.5, 7.6], 0.96, 0.5],
+    [[12.8, 19.2], [-2.5, 19.2], 1.16, 0.32],
+    [[0.2, 21.0], [11.5, 21.0], 1.04, 0.9],
+    [[14.2, -8.8], [14.2, 6.2], 1.02, 0.6],
+  ];
+  walkPaths.forEach((wp, i) => {
+    const p = makePerson(i + 1);
+    const [a, b, speed, phase] = wp;
+    peopleGroup.add(p.group);
+    walkers.push({ ...p, ax: a[0], az: a[1], bx: b[0], bz: b[1], speed, phase: phase * Math.PI * 2 });
+  });
+
+  // B. 26 Lively dancing festival crowd figures facing the U-POD FEST 2026 stage!
+  const dancers = [];
+  for (let i = 0; i < 26; i++) {
+    const p = makePerson(100 + i);
+    const row = Math.floor(i / 9);
+    const col = i % 9;
+    const jitterX = Math.sin(i * 17.1) * 0.48;
+    const jitterZ = Math.cos(i * 23.7) * 0.42;
+    const x = stageX - 5.4 + col * 1.35 + jitterX;
+    const z = stageZ - 5.6 - row * 1.95 + jitterZ;
+    p.group.position.set(x, 0, z);
+    p.group.rotation.y = Math.atan2(stageX - x, stageZ - z);
+    peopleGroup.add(p.group);
+    dancers.push({ ...p, baseX: x, baseY: 0, baseZ: z, phase: i * 0.67, hype: i % 3 === 0 ? 1.0 : 0.4 });
+  }
+
+  // C. DJ standing on the raised stage deck behind the LED booth!
+  const dj = makePerson(999);
+  dj.group.position.set(stageX, 0.85, stageZ - 0.55);
+  dj.group.rotation.y = Math.PI;
+  peopleGroup.add(dj.group);
+  dancers.push({ ...dj, baseX: stageX, baseY: 0.85, baseZ: stageZ - 0.55, phase: 0.0, hype: 1.0 });
+
+  scene.add(peopleGroup);
+  window._people = { walkers, dancers };
+
   loaderFill.style.width = '100%';
   setTimeout(() => loaderEl.classList.add('hide'), 220);
   setOrbitState(true);
@@ -910,6 +1034,41 @@ function animate(now) {
       ctx.fillText('U-POD FEST 2026', 256, 62);
       f.eqTex.needsUpdate = true;
     }
+  }
+  // Animate walking park pedestrians & 120 BPM dancing festival crowd!
+  const ppl = window._people;
+  if (ppl) {
+    ppl.walkers.forEach(w => {
+      const dx = w.bx - w.ax, dz = w.bz - w.az;
+      const dist = Math.hypot(dx, dz) || 1;
+      const cycle = (t * w.speed / dist + w.phase / (Math.PI * 2)) % 2;
+      const fwd = cycle < 1;
+      const u = fwd ? cycle : 2 - cycle;
+      w.group.position.x = w.ax + dx * u;
+      w.group.position.z = w.az + dz * u;
+      w.group.rotation.y = Math.atan2(fwd ? dx : -dx, fwd ? dz : -dz);
+      const stride = Math.sin(t * w.speed * 5.2 + w.phase);
+      w.legL.rotation.x = stride * 0.48;
+      w.legR.rotation.x = -stride * 0.48;
+      w.armL.rotation.x = -stride * 0.40;
+      w.armR.rotation.x = stride * 0.40;
+      w.group.position.y = Math.abs(stride) * 0.032;
+    });
+    const beatFast = Math.abs(Math.sin(t * Math.PI * 2.0)); // 120 BPM bounce
+    ppl.dancers.forEach(d => {
+      const sway = Math.sin(t * 2.4 + d.phase);
+      d.group.position.y = d.baseY + Math.abs(Math.sin(t * Math.PI * 2.0 + d.phase * 0.3)) * (0.08 + 0.07 * d.hype);
+      d.torso.rotation.z = sway * 0.09;
+      if (d.hype > 0.7) {
+        d.armL.rotation.x = -2.35 + Math.sin(t * 6.0 + d.phase) * 0.32;
+        d.armR.rotation.x = -2.35 + Math.cos(t * 6.0 + d.phase) * 0.32;
+      } else {
+        d.armL.rotation.x = -0.7 + sway * 0.5;
+        d.armR.rotation.x = -0.7 - sway * 0.5;
+      }
+      d.legL.rotation.x = beatFast * 0.14;
+      d.legR.rotation.x = beatFast * 0.14;
+    });
   }
   if (camAnim) {
     const u = Math.min(1, (now - camAnim.t0) / camAnim.dur);
