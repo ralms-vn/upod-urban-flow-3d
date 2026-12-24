@@ -602,13 +602,18 @@ Promise.all([
   if (!encBox.isEmpty()) {
     const eSize = new THREE.Vector3(); const eCenter = new THREE.Vector3();
     encBox.getSize(eSize); encBox.getCenter(eCenter);
-    // Clean graphite steel coping frame along top of the utility bay enclosure
-    const coping = new THREE.Mesh(
-      new THREE.BoxGeometry(eSize.x + 0.04, 0.05, eSize.z + 0.04),
-      new THREE.MeshStandardMaterial({ color: '#2a3235', roughness: 0.38, metalness: 0.72 })
-    );
-    coping.position.set(eCenter.x, encBox.max.y + 0.015, eCenter.z);
-    scene.add(coping);
+    // Clean graphite steel perimeter coping rails along the 4 top edges (keeps top open!)
+    const matCoping = new THREE.MeshStandardMaterial({ color: '#2a3235', roughness: 0.38, metalness: 0.72 });
+    const railW = 0.10, railH = 0.05, railY = encBox.max.y + 0.015;
+    const frontRail = new THREE.Mesh(new THREE.BoxGeometry(eSize.x + 0.06, railH, railW), matCoping);
+    frontRail.position.set(eCenter.x, railY, encBox.min.z + railW * 0.5 - 0.02);
+    const backRail = frontRail.clone();
+    backRail.position.z = encBox.max.z - railW * 0.5 + 0.02;
+    const leftRail = new THREE.Mesh(new THREE.BoxGeometry(railW, railH, eSize.z + 0.06), matCoping);
+    leftRail.position.set(encBox.min.x + railW * 0.5 - 0.02, railY, eCenter.z);
+    const rightRail = leftRail.clone();
+    rightRail.position.x = encBox.max.x - railW * 0.5 + 0.02;
+    scene.add(frontRail, backRail, leftRail, rightRail);
     // Inner floor slab so utility bay never looks hollow from above
     const bayFloor = new THREE.Mesh(
       new THREE.BoxGeometry(eSize.x - 0.08, 0.08, eSize.z - 0.08),
