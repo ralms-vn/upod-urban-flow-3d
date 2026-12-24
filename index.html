@@ -629,17 +629,17 @@ Promise.all([
     const matPipe = new THREE.MeshStandardMaterial({ color: '#b9c2c6', roughness: 0.26, metalness: 0.88 });
     const matPump = new THREE.MeshStandardMaterial({ color: '#274c4a', roughness: 0.38, metalness: 0.55 });
     const floorTopY = encBox.min.y + 0.10;
-    const leftX = eCenter.x - eSize.x * 0.25;
+    const emptyX = eCenter.x + eSize.x * 0.27;
     const tankZ = eCenter.z;
 
-    // 1. Sealed wastewater holding tank (matches U-POD clean industrial look)
-    const wasteTank = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.05, 1.05), matDarkTank);
-    wasteTank.position.set(leftX - 0.15, floorTopY + 0.525, tankZ - 0.12);
+    // 1. Sealed wastewater holding tank (fills the empty half opposite the clean water tank)
+    const wasteTank = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.05, 1.02), matDarkTank);
+    wasteTank.position.set(emptyX + 0.05, floorTopY + 0.525, tankZ - 0.06);
     wasteTank.castShadow = true; wasteTank.receiveShadow = true;
     scene.add(wasteTank);
     // Inspection hatch on top of wastewater tank
     const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 18), matPipe);
-    hatch.position.set(leftX - 0.15, floorTopY + 1.09, tankZ - 0.12);
+    hatch.position.set(emptyX + 0.05, floorTopY + 1.09, tankZ - 0.06);
     scene.add(hatch);
 
     // 2. Booster pump & filtration skid between the two tanks
@@ -655,20 +655,20 @@ Promise.all([
     filterCyl.position.set(eCenter.x - 0.22, floorTopY + 0.48, tankZ + 0.26);
     scene.add(filterCyl);
 
-    // 3. Stainless steel connecting manifold pipe between clean water tank & pump
+    // 3. Stainless steel connecting manifold pipe between clean water tank, pump & wastewater tank
     const pipeRun = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 12), matPipe);
     pipeRun.rotation.z = Math.PI / 2;
-    pipeRun.position.set(eCenter.x + 0.05, floorTopY + 0.72, tankZ - 0.12);
+    pipeRun.position.set(eCenter.x + 0.05, floorTopY + 0.72, tankZ - 0.06);
     scene.add(pipeRun);
     const pipeUp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.65, 12), matPipe);
     pipeUp.position.set(eCenter.x + 0.05, floorTopY + 0.42, tankZ + 0.18);
     scene.add(pipeUp);
-    // Wall-mounted electrical control cabinet inside the enclosure
+    // Wall-mounted electrical control cabinet inside the enclosure (near the empty side wall)
     const ctrlBox = new THREE.Mesh(
-      new THREE.BoxGeometry(0.55, 0.70, 0.22),
+      new THREE.BoxGeometry(0.42, 0.68, 0.22),
       new THREE.MeshStandardMaterial({ color: '#d8d6cf', roughness: 0.45, metalness: 0.15 })
     );
-    ctrlBox.position.set(leftX - 0.85, floorTopY + 1.05, tankZ - 0.55);
+    ctrlBox.position.set(eCenter.x + eSize.x * 0.41, floorTopY + 1.05, encBox.min.z + 0.22);
     ctrlBox.castShadow = true;
     scene.add(ctrlBox);
   }
