@@ -402,6 +402,7 @@ const refreshLoad = () => {
 };
 
 function tuneMaterials(root, forceDoubleSide = false) {
+  root.updateMatrixWorld(true);
   root.traverse(obj => {
     if (!obj.isMesh) return;
     const on = (obj.name || '').toLowerCase();
@@ -410,17 +411,16 @@ function tuneMaterials(root, forceDoubleSide = false) {
       obj.visible = false;
       return;
     }
-    // Hide stray clipping parts poking out of the Nam front-left exterior corner:
-    // - sliding door rails (group_8/9)
-    // - corner bracket plates z-fighting with base skirt (group_30..34)
-    if (/^group_(8|9|30|31|32|33|34)(\.\d+)?$/.test(on)) {
+    // Hide stray clipping parts poking out of the Nam front-left exterior corner
+    // (Three.js GLTFLoader strips '.' so group_8.001 becomes group_8001!)
+    if (/^group_(8|9|30|31|32|33|34)(\.?\d{1,3})?$/.test(on)) {
       obj.visible = false;
       return;
     }
-    // Hide ONLY the sink/pipe/faucet pieces whose world bounding box pokes outside the Nam front-left corner (X < 0.02, Z > -0.45)
+    // Hide origin-dumped sink/faucet/pipe pieces poking outside the Nam front-left corner
     if (/(bẫy_nước|chân_vòi|mắt_cảm_biến|nắp_xả|ron_xả|thoát_về_tường|vòi_tự_động|đầu_tạo_bọt|ống_thu|thân_sứ)/.test(on)) {
       const bb = new THREE.Box3().setFromObject(obj);
-      if (bb.min.x < 0.02 && bb.max.x > -0.5 && bb.max.z > -0.45 && bb.min.z < 0.5) {
+      if (bb.min.x < 0.08 && bb.max.x > -0.6 && bb.max.z > -0.55 && bb.min.z < 0.6) {
         obj.visible = false;
         return;
       }
