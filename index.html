@@ -674,6 +674,82 @@ Promise.all([
   }
 
   // ------------------------------------------------------------------
+  // 5b. FIX KHU NỮ DOUBLE SINK: 2 SYMMETRIC LED MIRRORS + 2 INOX 304 SENSOR FAUCETS
+  //     (original Collada export dumped the faucets to world origin and left 1 mirror)
+  // ------------------------------------------------------------------
+  upodGltf.scene.updateMatrixWorld(true);
+  const nuSinkBox = new THREE.Box3();
+  const nuMirrorParts = [];
+  upodGltf.scene.traverse(obj => {
+    if (!obj.isMesh) return;
+    const nm = (obj.name || '').toLowerCase();
+    // Double sink in Khu Nữ (Thân_sứ___vành_bo_liên_tục.016 -> GLTFLoader strips dot -> 016)
+    if (nm.includes('thân_sứ') && nm.includes('016')) {
+      nuSinkBox.expandByObject(obj);
+    }
+    // Single LED mirror assembly centered at [10.05, 1.87, -1.48]
+    if (/(khung_nhôm_bo_r105|lt_led_3500_k|mặt_gương_bạc)/.test(nm)) {
+      const wp = new THREE.Vector3();
+      obj.getWorldPosition(wp);
+      if (Math.abs(wp.x - 10.05) < 0.45 && Math.abs(wp.z - (-1.48)) < 0.35) {
+        nuMirrorParts.push(obj);
+      }
+    }
+  });
+  if (!nuSinkBox.isEmpty()) {
+    const sSize = new THREE.Vector3(); const sCenter = new THREE.Vector3();
+    nuSinkBox.getSize(sSize); nuSinkBox.getCenter(sCenter);
+    const basinOffsetX = Math.min(0.38, sSize.x * 0.25);
+
+    // Clone & spread the LED mirror assembly so BOTH basins have a matching LED mirror
+    if (nuMirrorParts.length > 0) {
+      nuMirrorParts.forEach(m => {
+        const clone = m.clone();
+        clone.position.x -= basinOffsetX;
+        m.position.x += basinOffsetX;
+        if (m.parent) m.parent.add(clone);
+      });
+    }
+
+    // Build 2 crisp curved-neck Inox 304 automatic sensor faucets on the rear deck
+    const matInox = new THREE.MeshStandardMaterial({ color: '#d8dfe2', roughness: 0.16, metalness: 0.94 });
+    const matSensor = new THREE.MeshStandardMaterial({ color: '#14171a', roughness: 0.25, metalness: 0.4 });
+    const deckY = nuSinkBox.max.y;
+    const deckZ = nuSinkBox.min.z + 0.085;
+    [-basinOffsetX, basinOffsetX].forEach(ox => {
+      const fg = new THREE.Group();
+      fg.position.set(sCenter.x + ox, deckY, deckZ);
+      // Base escutcheon ring
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.016, 18), matInox);
+      base.position.y = 0.008;
+      fg.add(base);
+      // Vertical stem + black IR sensor eye
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.075, 16), matInox);
+      stem.position.y = 0.05;
+      fg.add(stem);
+      const sensor = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.008), matSensor);
+      sensor.position.set(0, 0.042, 0.016);
+      fg.add(sensor);
+      // Curved gooseneck spout arcing forward over the basin (+Z)
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.08, 0),
+        new THREE.Vector3(0, 0.175, 0.012),
+        new THREE.Vector3(0, 0.225, 0.072),
+        new THREE.Vector3(0, 0.205, 0.132),
+        new THREE.Vector3(0, 0.158, 0.145),
+      ]);
+      const spout = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.0115, 12, false), matInox);
+      spout.castShadow = true;
+      fg.add(spout);
+      // Aerator nozzle ring
+      const aerator = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0125, 0.016, 14), matInox);
+      aerator.position.set(0, 0.152, 0.145);
+      fg.add(aerator);
+      scene.add(fg);
+    });
+  }
+
+  // ------------------------------------------------------------------
   // 6. LIVELY PULSING OUTDOOR FESTIVAL STAGE (fills the front plaza horizon!)
   // ------------------------------------------------------------------
   const festGroup = new THREE.Group();
