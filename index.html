@@ -155,6 +155,7 @@
 
 <div class="top-actions">
   <button class="tool-btn active" id="btn-orbit">Dừng xoay</button>
+  <button class="tool-btn" id="btn-night">Chế độ đêm</button>
   <button class="tool-btn" id="btn-reset">Đặt lại</button>
   <button class="tool-btn" id="btn-full">Toàn màn hình</button>
 </div>
@@ -607,6 +608,7 @@ Promise.all([
       new THREE.MeshStandardMaterial({ color: '#2a3235', roughness: 0.38, metalness: 0.72 })
     );
     coping.position.set(eCenter.x, encBox.max.y + 0.015, eCenter.z);
+    scene.add(coping);
     // Inner floor slab so utility bay never looks hollow from above
     const bayFloor = new THREE.Mesh(
       new THREE.BoxGeometry(eSize.x - 0.08, 0.08, eSize.z - 0.08),
@@ -615,7 +617,216 @@ Promise.all([
     bayFloor.position.set(eCenter.x, encBox.min.y + 0.06, eCenter.z);
     bayFloor.receiveShadow = true;
     scene.add(bayFloor);
+
+    // Fill the empty LEFT half of the rear technical bay with a realistic wastewater tank,
+    // booster pump skid, stainless manifold pipes, and service gauge panel!
+    const matDarkTank = new THREE.MeshStandardMaterial({ color: '#3b484c', roughness: 0.48, metalness: 0.25 });
+    const matPipe = new THREE.MeshStandardMaterial({ color: '#b9c2c6', roughness: 0.26, metalness: 0.88 });
+    const matPump = new THREE.MeshStandardMaterial({ color: '#274c4a', roughness: 0.38, metalness: 0.55 });
+    const floorTopY = encBox.min.y + 0.10;
+    const leftX = eCenter.x - eSize.x * 0.25;
+    const tankZ = eCenter.z;
+
+    // 1. Sealed wastewater holding tank (matches U-POD clean industrial look)
+    const wasteTank = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.05, 1.05), matDarkTank);
+    wasteTank.position.set(leftX - 0.15, floorTopY + 0.525, tankZ - 0.12);
+    wasteTank.castShadow = true; wasteTank.receiveShadow = true;
+    scene.add(wasteTank);
+    // Inspection hatch on top of wastewater tank
+    const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 18), matPipe);
+    hatch.position.set(leftX - 0.15, floorTopY + 1.09, tankZ - 0.12);
+    scene.add(hatch);
+
+    // 2. Booster pump & filtration skid between the two tanks
+    const pumpSkid = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.12, 0.65), matDarkTank);
+    pumpSkid.position.set(eCenter.x + 0.05, floorTopY + 0.06, tankZ + 0.18);
+    scene.add(pumpSkid);
+    const pumpMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.46, 16), matPump);
+    pumpMotor.rotation.z = Math.PI / 2;
+    pumpMotor.position.set(eCenter.x + 0.05, floorTopY + 0.28, tankZ + 0.18);
+    pumpMotor.castShadow = true;
+    scene.add(pumpMotor);
+    const filterCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.72, 16), matPipe);
+    filterCyl.position.set(eCenter.x - 0.22, floorTopY + 0.48, tankZ + 0.26);
+    scene.add(filterCyl);
+
+    // 3. Stainless steel connecting manifold pipe between clean water tank & pump
+    const pipeRun = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 12), matPipe);
+    pipeRun.rotation.z = Math.PI / 2;
+    pipeRun.position.set(eCenter.x + 0.05, floorTopY + 0.72, tankZ - 0.12);
+    scene.add(pipeRun);
+    const pipeUp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.65, 12), matPipe);
+    pipeUp.position.set(eCenter.x + 0.05, floorTopY + 0.42, tankZ + 0.18);
+    scene.add(pipeUp);
+    // Wall-mounted electrical control cabinet inside the enclosure
+    const ctrlBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.70, 0.22),
+      new THREE.MeshStandardMaterial({ color: '#d8d6cf', roughness: 0.45, metalness: 0.15 })
+    );
+    ctrlBox.position.set(leftX - 0.85, floorTopY + 1.05, tankZ - 0.55);
+    ctrlBox.castShadow = true;
+    scene.add(ctrlBox);
   }
+
+  // ------------------------------------------------------------------
+  // 6. LIVELY PULSING OUTDOOR FESTIVAL STAGE (fills the front plaza horizon!)
+  // ------------------------------------------------------------------
+  const festGroup = new THREE.Group();
+  const stageZ = 31.5;
+  const stageX = 5.4;
+  const stMatDark = new THREE.MeshStandardMaterial({ color: '#1b1f22', roughness: 0.62, metalness: 0.35 });
+  const stMatTruss = new THREE.MeshStandardMaterial({ color: '#8f989e', roughness: 0.30, metalness: 0.85 });
+
+  // Main raised stage platform + front steps
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(16.5, 0.85, 7.6), stMatDark);
+  deck.position.set(stageX, 0.425, stageZ);
+  deck.castShadow = true; deck.receiveShadow = true;
+  festGroup.add(deck);
+  const deckEdge = new THREE.Mesh(
+    new THREE.BoxGeometry(16.6, 0.08, 0.12),
+    new THREE.MeshStandardMaterial({ color: '#00ffd5', emissive: '#00e5ff', emissiveIntensity: 2.2 })
+  );
+  deckEdge.position.set(stageX, 0.84, stageZ - 3.82);
+  festGroup.add(deckEdge);
+
+  // Overhead steel truss gantry arch
+  for (const sx of [-7.6, 7.6]) {
+    for (const sz of [-3.2, 3.2]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.42, 7.2, 0.42), stMatTruss);
+      col.position.set(stageX + sx, 0.85 + 3.6, stageZ + sz);
+      col.castShadow = true;
+      festGroup.add(col);
+    }
+    const sideBeam = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.38, 6.8), stMatTruss);
+    sideBeam.position.set(stageX + sx, 8.05, stageZ);
+    festGroup.add(sideBeam);
+  }
+  const frontTruss = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.42, 0.42), stMatTruss);
+  frontTruss.position.set(stageX, 8.05, stageZ - 3.2);
+  festGroup.add(frontTruss);
+  const backTruss = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.42, 0.42), stMatTruss);
+  backTruss.position.set(stageX, 8.05, stageZ + 3.2);
+  festGroup.add(backTruss);
+  // Roof canopy sheet
+  const stRoof = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.14, 7.2), new THREE.MeshStandardMaterial({ color: '#14181b', roughness: 0.72 }));
+  stRoof.position.set(stageX, 8.32, stageZ);
+  stRoof.castShadow = true;
+  festGroup.add(stRoof);
+
+  // Flanking line-array speaker towers
+  for (const sx of [-6.4, 6.4]) {
+    for (let k = 0; k < 4; k++) {
+      const spk = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.52, 0.65), stMatDark);
+      spk.position.set(stageX + sx, 5.1 + k * 0.58, stageZ - 2.6);
+      spk.rotation.x = 0.08 * (3 - k);
+      festGroup.add(spk);
+    }
+    const sub = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.35, 1.05), stMatDark);
+    sub.position.set(stageX + sx, 1.52, stageZ - 2.6);
+    festGroup.add(sub);
+  }
+
+  // DJ booth front glowing strip
+  const djBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.15, 1.1), stMatDark);
+  djBox.position.set(stageX, 1.42, stageZ - 1.4);
+  festGroup.add(djBox);
+  const djLed = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.9, 0.72),
+    new THREE.MeshBasicMaterial({ color: '#ff3ea5' })
+  );
+  djLed.position.set(stageX, 1.48, stageZ - 1.96);
+  djLed.rotation.y = Math.PI;
+  festGroup.add(djLed);
+
+  // Live animated LED equalizer backdrop screen (120 BPM pulsing canvas texture!)
+  const eqCanvas = document.createElement('canvas');
+  eqCanvas.width = 512; eqCanvas.height = 256;
+  const eqCtx = eqCanvas.getContext('2d');
+  const eqTex = new THREE.CanvasTexture(eqCanvas);
+  eqTex.colorSpace = THREE.SRGBColorSpace;
+  const eqScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(11.4, 5.2),
+    new THREE.MeshBasicMaterial({ map: eqTex })
+  );
+  eqScreen.position.set(stageX, 4.15, stageZ + 2.75);
+  eqScreen.rotation.y = Math.PI;
+  festGroup.add(eqScreen);
+
+  // 6 sweeping volumetric stage light beams!
+  const beamColors = ['#ff2e93', '#00e5ff', '#ffd166', '#9b5de5', '#00f5d4', '#ff6b35'];
+  const stageBeams = [];
+  for (let i = 0; i < 6; i++) {
+    const bGeo = new THREE.ConeGeometry(2.4, 15.5, 24, 1, true);
+    bGeo.translate(0, -7.75, 0);
+    const bMat = new THREE.MeshBasicMaterial({
+      color: beamColors[i],
+      transparent: true,
+      opacity: 0.19,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const bm = new THREE.Mesh(bGeo, bMat);
+    bm.position.set(stageX - 5.5 + i * 2.2, 7.85, stageZ - 3.0);
+    festGroup.add(bm);
+    stageBeams.push({ mesh: bm, mat: bMat, phase: i * 1.05, base: new THREE.Color(beamColors[i]) });
+  }
+
+  // Twinkling colorful festoon bulbs strung across the plaza to the festival stage!
+  const bulbGeo = new THREE.SphereGeometry(0.11, 8, 8);
+  const twinkleBulbs = [];
+  const wireMat = new THREE.LineBasicMaterial({ color: '#222629' });
+  const festAnchors = [
+    [[-5.8, 3.65, 12.0], [stageX - 7.6, 6.8, stageZ - 3.2]],
+    [[16.6, 3.65, 12.0], [stageX + 7.6, 6.8, stageZ - 3.2]],
+    [[-5.8, 3.65, 12.0], [stageX + 7.6, 6.8, stageZ - 3.2]],
+    [[16.6, 3.65, 12.0], [stageX - 7.6, 6.8, stageZ - 3.2]],
+  ];
+  festAnchors.forEach(([p0, p1], li) => {
+    const v0 = new THREE.Vector3(...p0);
+    const v1 = new THREE.Vector3(...p1);
+    const pts = [];
+    for (let i = 0; i <= 18; i++) {
+      const t = i / 18;
+      const p = v0.clone().lerp(v1, t);
+      p.y -= 1.55 * 4 * t * (1 - t);
+      pts.push(p);
+      if (i > 0 && i < 18 && i % 2 === 0) {
+        const cHex = beamColors[(i + li) % beamColors.length];
+        const bMat = new THREE.MeshBasicMaterial({ color: cHex });
+        const b = new THREE.Mesh(bulbGeo, bMat);
+        b.position.copy(p);
+        festGroup.add(b);
+        twinkleBulbs.push({ mesh: b, mat: bMat, phase: i * 0.7 + li * 1.4 });
+      }
+    }
+    festGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
+  });
+
+  // 2 pulsing stage floor wash lights (real dynamic glow on stone pavers!)
+  const washL = new THREE.PointLight('#ff2e93', 18, 28, 1.5);
+  washL.position.set(stageX - 4.2, 4.2, stageZ - 5.0);
+  const washR = new THREE.PointLight('#00e5ff', 18, 28, 1.5);
+  washR.position.set(stageX + 4.2, 4.2, stageZ - 5.0);
+  festGroup.add(washL, washR);
+
+  // Subtle decorative colored stage banners on the front plaza side edges
+  for (let i = 0; i < 4; i++) {
+    const xPos = i < 2 ? -6.8 : 17.6;
+    const zPos = 18.0 + (i % 2) * 6.5;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 4.4, 8), stMatTruss);
+    pole.position.set(xPos, 2.2, zPos);
+    festGroup.add(pole);
+    const flag = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.85, 2.4),
+      new THREE.MeshStandardMaterial({ color: beamColors[i % beamColors.length], emissive: beamColors[i % beamColors.length], emissiveIntensity: 0.35, side: THREE.DoubleSide, roughness: 0.6 })
+    );
+    flag.position.set(xPos + (i < 2 ? 0.45 : -0.45), 3.0, zPos);
+    festGroup.add(flag);
+  }
+
+  scene.add(festGroup);
+  window._fest = { eqCtx, eqTex, stageBeams, twinkleBulbs, deckEdge, djLed, washL, washR };
 
   loaderFill.style.width = '100%';
   setTimeout(() => loaderEl.classList.add('hide'), 220);
@@ -630,6 +841,14 @@ Promise.all([
 });
 
 document.getElementById('btn-orbit').addEventListener('click', () => setOrbitState(!controls.autoRotate));
+document.getElementById('btn-night').addEventListener('click', e => {
+  const slider = document.getElementById('tod-slider');
+  const goingNight = parseFloat(slider.value) < 19.0;
+  slider.value = goingNight ? '20.5' : '16.0';
+  updateTimeOfDay(parseFloat(slider.value));
+  e.currentTarget.classList.toggle('active', goingNight);
+  e.currentTarget.textContent = goingNight ? 'Chế độ ngày' : 'Chế độ đêm';
+});
 document.getElementById('btn-reset').addEventListener('click', () => flyToCamera(0, true));
 document.getElementById('btn-full').addEventListener('click', () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
@@ -646,6 +865,47 @@ window.addEventListener('resize', () => {
 
 function animate(now) {
   requestAnimationFrame(animate);
+  const t = now * 0.001;
+  // Animate pulsing outdoor festival stage (120 BPM beat!)
+  const f = window._fest;
+  if (f) {
+    const beat = 0.5 + 0.5 * Math.sin(t * Math.PI * 4.0); // 120 BPM
+    f.stageBeams.forEach((b, i) => {
+      b.mesh.rotation.z = Math.sin(t * 1.15 + b.phase) * 0.52;
+      b.mesh.rotation.x = 0.42 + Math.cos(t * 0.85 + b.phase) * 0.25;
+      const isNight = document.body.classList.contains('night');
+      b.mat.opacity = (isNight ? 0.28 : 0.13) * (0.65 + 0.55 * beat);
+    });
+    f.washL.intensity = (document.body.classList.contains('night') ? 38 : 16) * (0.55 + 0.65 * beat);
+    f.washR.intensity = (document.body.classList.contains('night') ? 38 : 16) * (0.55 + 0.65 * (1 - beat));
+    f.deckEdge.material.emissiveIntensity = 1.4 + 1.8 * beat;
+    f.djLed.material.color.setHSL((t * 0.25) % 1, 0.9, 0.55);
+    f.twinkleBulbs.forEach(tb => {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5.0 + tb.phase);
+      tb.mesh.scale.setScalar(0.82 + 0.45 * pulse);
+    });
+    // Redraw animated LED equalizer screen ~20fps for crisp 60fps overall
+    if (!f._lastEq || now - f._lastEq > 50) {
+      f._lastEq = now;
+      const ctx = f.eqCtx;
+      const grad = ctx.createLinearGradient(0, 0, 512, 256);
+      grad.addColorStop(0, `hsl(${(t * 35) % 360}, 70%, 10%)`);
+      grad.addColorStop(1, `hsl(${(t * 35 + 140) % 360}, 75%, 14%)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+      const bars = 24;
+      for (let i = 0; i < bars; i++) {
+        const h = (0.2 + 0.72 * Math.abs(Math.sin(t * 4.5 + i * 0.55))) * 185;
+        ctx.fillStyle = `hsl(${(i * 15 + t * 80) % 360}, 95%, 60%)`;
+        ctx.fillRect(16 + i * 20, 232 - h, 14, h);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('U-POD FEST 2026', 256, 62);
+      f.eqTex.needsUpdate = true;
+    }
+  }
   if (camAnim) {
     const u = Math.min(1, (now - camAnim.t0) / camAnim.dur);
     const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
