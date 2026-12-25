@@ -29,6 +29,28 @@
   #canvas-wrap { position: fixed; inset: 0; }
   canvas { display: block; width: 100%; height: 100%; }
 
+  #labels-layer { position: fixed; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; }
+  .lbl-3d {
+    position: absolute; top: 0; left: 0; display: none;
+    transform: translate(-50%, -50%);
+    font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+    line-height: 1; white-space: nowrap; letter-spacing: 0.03em;
+    padding: 4px 7px; border-radius: 2px;
+    border: 1px solid rgba(246, 244, 239, 0.45);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    will-change: transform;
+  }
+  .lbl-3d.accent { background: #1d4e4a; color: #f6f4ef; }
+  .lbl-3d.paper { background: rgba(246, 244, 239, 0.96); color: #181a18; border-color: rgba(24, 26, 24, 0.32); }
+  .lbl-3d.dark { background: rgba(24, 26, 24, 0.92); color: #f6f4ef; }
+  .lbl-3d.pin {
+    background: rgba(24, 26, 24, 0.92); color: #f6f4ef; font-family: var(--sans);
+    font-size: 11px; padding: 5px 9px; pointer-events: auto; cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .lbl-3d.pin:hover { background: var(--accent); }
+  .lbl-3d.flow { color: #ffffff; border-color: rgba(255, 255, 255, 0.4); font-family: var(--sans); font-size: 11px; padding: 4px 8px; }
+
   /* Minimal editorial loading veil */
   #loader {
     position: fixed; inset: 0; z-index: 50;
@@ -306,6 +328,7 @@
 </div>
 
 <div id="canvas-wrap"></div>
+<div id="labels-layer"></div>
 
 <header class="stamp">
   <div class="stamp-title">U-POD · URBAN FLOW</div>
@@ -824,37 +847,52 @@ pinGroup.visible = false;
 const pinSprites = [];
 scene.add(pinGroup);
 
-function makeTextSprite(text, bg = 'rgba(24,26,24,0.92)', fg = '#f6f4ef', scaleX = 1.65, scaleY = 0.42) {
-  const cv = document.createElement('canvas');
-  cv.width = 512; cv.height = 96;
-  const ctx = cv.getContext('2d');
-  ctx.font = '600 34px "Be Vietnam Pro", "IBM Plex Mono", sans-serif';
-  const tw = Math.min(cv.width - 44, ctx.measureText(text).width);
-  const pw = tw + 40;
-  const px = (cv.width - pw) * 0.5;
-  ctx.fillStyle = bg;
-  ctx.fillRect(px, 12, pw, 72);
-  ctx.strokeStyle = fg === '#181a18' ? 'rgba(24,26,24,0.35)' : 'rgba(246,244,239,0.55)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(px + 1.5, 13.5, pw - 3, 69);
-  ctx.fillStyle = fg;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, cv.width / 2, 49, cv.width - 48);
-  const tx = new THREE.CanvasTexture(cv);
-  tx.colorSpace = THREE.SRGBColorSpace;
-  tx.minFilter = THREE.LinearFilter;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: tx,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-    fog: false,
-    toneMapped: false,
-  }));
-  sp.scale.set(scaleX, scaleY, 1);
-  sp.renderOrder = 30;
-  return sp;
+const labelsLayer = document.getElementById('labels-layer');
+const htmlLabels = [];
+const _projVec = new THREE.Vector3();
+
+function addHtmlLabel(text, pos, group, variant = 'dark', extra = {}) {
+  const el = document.createElement('div');
+  el.className = `lbl-3d ${variant}`;
+  el.textContent = text;
+  if (extra.bg) el.style.background = extra.bg;
+  if (typeof extra.camIdx === 'number') {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      flyToCamera(extra.camIdx);
+    });
+  }
+  labelsLayer.appendChild(el);
+  htmlLabels.push({ el, pos: new THREE.Vector3(...pos), group });
+  return el;
+}
+
+function updateHtmlLabels() {
+  const w = window.innerWidth, h = window.innerHeight;
+  for (let i = 0; i < htmlLabels.length; i++) {
+    const item = htmlLabels[i];
+    const show =
+      (item.group === 'dims' && isDimsVisible) ||
+      (item.group === 'pins' && (isRoofCutaway || isDimsVisible)) ||
+      (item.group === 'flow' && isFlowVisible);
+    if (!show) {
+      if (item.el.style.display !== 'none') item.el.style.display = 'none';
+      continue;
+    }
+    _projVec.copy(item.pos).project(camera);
+    if (_projVec.z < -1 || _projVec.z > 1) {
+      item.el.style.display = 'none';
+      continue;
+    }
+    const sx = (_projVec.x * 0.5 + 0.5) * w;
+    const sy = (-_projVec.y * 0.5 + 0.5) * h;
+    if (sx < -80 || sx > w + 80 || sy < -40 || sy > h + 40) {
+      item.el.style.display = 'none';
+      continue;
+    }
+    item.el.style.display = 'block';
+    item.el.style.transform = `translate(-50%, -50%) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+  }
 }
 
 function buildDimensionsAndPins() {
@@ -869,15 +907,11 @@ function buildDimensionsAndPins() {
   const zFront = 1.15, yD = 0.08;
   addLine([0.0, yD, zFront], [10.8, yD, zFront]);
   [0.0, 2.4, 4.4, 6.4, 8.4, 10.8].forEach(x => addLine([x, yD, zFront - 0.35], [x, yD, zFront + 0.35]));
-  const lblW = makeTextSprite('10,80 m', '#1d4e4a', '#f6f4ef', 1.95, 0.36);
-  lblW.position.set(5.4, 0.65, zFront + 0.65);
-  dimsGroup.add(lblW);
+  addHtmlLabel('10,80 m', [5.4, 0.22, zFront + 0.65], 'dims', 'accent');
 
   // Module bay dimensions along front rail
   [[1.2, '2,40 m'], [3.4, '2,00 m'], [5.4, '2,00 m'], [7.4, '2,00 m'], [9.6, '2,40 m']].forEach(([cx, txt]) => {
-    const sp = makeTextSprite(txt, 'rgba(246,244,239,0.96)', '#181a18', 1.45, 0.27);
-    sp.position.set(cx, 0.44, zFront - 0.05);
-    dimsGroup.add(sp);
+    addHtmlLabel(txt, [cx, 0.18, zFront - 0.05], 'dims', 'paper');
   });
 
   // Side overall depth 6.00 m (x = -1.10, y = 0.08)
@@ -885,9 +919,7 @@ function buildDimensionsAndPins() {
   addLine([xSide, yD, -6.0], [xSide, yD, 0.0]);
   addLine([xSide - 0.35, yD, -6.0], [xSide + 0.35, yD, -6.0]);
   addLine([xSide - 0.35, yD, 0.0], [xSide + 0.35, yD, 0.0]);
-  const lblD = makeTextSprite('6,00 m', '#1d4e4a', '#f6f4ef', 1.80, 0.34);
-  lblD.position.set(xSide - 0.75, 0.65, -3.0);
-  dimsGroup.add(lblD);
+  addHtmlLabel('6,00 m', [xSide - 0.65, 0.22, -3.0], 'dims', 'accent');
 
   // Ø 1.500 mm wheelchair turning circle inside 06 Tiếp cận
   const ring = new THREE.Mesh(
@@ -898,43 +930,29 @@ function buildDimensionsAndPins() {
   ring.position.set(3.45, 0.23, -4.35);
   ring.renderOrder = 12;
   dimsGroup.add(ring);
+  addHtmlLabel('Ø 1.500 mm', [3.45, 0.32, -4.35], 'dims', 'accent');
 
-  const lblAda = makeTextSprite('Ø 1.500 mm', '#1d4e4a', '#f6f4ef', 1.45, 0.27);
-  lblAda.position.set(3.45, 0.42, -4.35);
-  dimsGroup.add(lblAda);
-
-  // Compact ergonomic height & clearance callouts inside each module
+  // Crisp ergonomic height & clearance callouts inside each module
   const ergoNotes = [
-    { txt: 'Tay vịn 750 mm', pos: [3.0, 1.05, -4.6] },
-    { txt: 'Nút SOS 465 mm', pos: [4.2, 0.78, -4.36] },
-    { txt: 'Tiểu trẻ em 304 mm', pos: [6.0, 0.72, -5.2] },
-    { txt: 'Lavabo / Tã 880 mm', pos: [4.58, 1.22, -3.72] },
-    { txt: 'Tiểu thấp 430 mm', pos: [2.1, 0.80, -5.5] },
-    { txt: '2 Gương LED R105', pos: [10.0, 2.24, -1.3] },
-    { txt: 'Thông thủy 800 mm', pos: [7.4, 0.62, -4.35] },
+    { txt: 'Tay vịn 750 mm', pos: [2.85, 0.95, -4.85] },
+    { txt: 'Nút SOS 465 mm', pos: [4.25, 0.68, -4.36] },
+    { txt: 'Tiểu trẻ em 304 mm', pos: [6.02, 0.62, -5.25] },
+    { txt: 'Lavabo / Tã 880 mm', pos: [4.55, 1.15, -3.65] },
+    { txt: 'Tiểu thấp 430 mm', pos: [2.10, 0.72, -5.55] },
+    { txt: '2 Gương LED R105', pos: [10.05, 2.25, -1.35] },
+    { txt: 'Thông thủy 800 mm', pos: [7.40, 0.55, -4.35] },
   ];
-  ergoNotes.forEach(en => {
-    const sp = makeTextSprite(en.txt, 'rgba(24,26,24,0.92)', '#f6f4ef', 1.15, 0.215);
-    sp.position.set(...en.pos);
-    dimsGroup.add(sp);
-  });
+  ergoNotes.forEach(en => addHtmlLabel(en.txt, en.pos, 'dims', 'dark'));
 
   // Clickable architectural index pins (visible in Cutaway Roof or Ergonomics mode)
-  const pins = [
-    { idx: 3, label: '04 Nam', pos: [1.2, 3.15, -3.0] },
-    { idx: 4, label: '05 Nữ', pos: [9.6, 3.15, -3.0] },
-    { idx: 5, label: '06 Tiếp cận', pos: [3.4, 3.15, -4.2] },
-    { idx: 6, label: '07 Gia đình', pos: [5.4, 3.15, -4.2] },
-    { idx: 7, label: '08 Thay tã', pos: [7.4, 3.15, -4.2] },
-    { idx: 8, label: '09 Kỹ thuật', pos: [5.4, 2.75, -6.7] },
-  ];
-  pins.forEach(p => {
-    const sp = makeTextSprite(p.label, 'rgba(24,26,24,0.90)', '#f6f4ef', 1.75, 0.42);
-    sp.position.set(...p.pos);
-    sp.userData.camIdx = p.idx;
-    pinGroup.add(sp);
-    pinSprites.push(sp);
-  });
+  [
+    { idx: 3, label: '04 Nam', pos: [1.2, 2.85, -3.0] },
+    { idx: 4, label: '05 Nữ', pos: [9.6, 2.85, -3.0] },
+    { idx: 5, label: '06 Tiếp cận', pos: [3.4, 2.85, -4.2] },
+    { idx: 6, label: '07 Gia đình', pos: [5.4, 2.85, -4.2] },
+    { idx: 7, label: '08 Thay tã', pos: [7.4, 2.85, -4.2] },
+    { idx: 8, label: '09 Kỹ thuật', pos: [5.4, 2.45, -6.7] },
+  ].forEach(p => addHtmlLabel(p.label, p.pos, 'pins', 'pin', { camIdx: p.idx }));
 }
 buildDimensionsAndPins();
 
@@ -955,9 +973,7 @@ function buildUrbanFlowPaths() {
       new THREE.MeshBasicMaterial({ color: lane.color, transparent: true, opacity: 0.72 })
     );
     flowGroup.add(tube);
-    const lbl = makeTextSprite(lane.name, lane.color, '#ffffff', 1.35, 0.33);
-    lbl.position.set(lane.pts[0][0], 0.58, lane.pts[0][2]);
-    flowGroup.add(lbl);
+    addHtmlLabel(lane.name, [lane.pts[0][0], 0.45, lane.pts[0][2]], 'flow', 'flow', { bg: lane.color });
 
     const coneMat = new THREE.MeshBasicMaterial({ color: lane.color });
     for (let k = 0; k < 6; k++) {
@@ -2145,6 +2161,7 @@ function animate(now) {
     if (u >= 1) camAnim = null;
   }
   controls.update();
+  updateHtmlLabels();
   if (isHighQuality && composer) composer.render();
   else renderer.render(scene, camera);
 }
