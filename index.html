@@ -763,56 +763,16 @@ Promise.all([
   }
 
   // ------------------------------------------------------------------
-  // 5c. ALIGN CENTER MODULES TO CAD FLOOR PLAN (07 Gia đình & 08 Thay tã)
-  //     - 07 Gia đình: add missing wall-mounted soap dispenser beside sink
-  //     - 08 Thay tã: add 2 fold-down baby changing tables on left/right walls (800mm clear center!)
-  //       + 2 closed hygienic diaper/waste bins flanking the back-wall sink
+  // 5c. ALIGN CENTER MODULES TO SKETCHUP & CAD FLOOR PLAN (08 Thay tã)
+  //     - 07 Gia đình: keeps original SketchUp soap dispenser, sink, mirror, toilets & urinal
+  //       (misplaced floating baby changing table over the left toilet is hidden in tuneMaterials)
+  //     - 08 Thay tã: keeps original SketchUp wooden benches (left/right walls), sink, faucet,
+  //       soap dispenser & LED mirror, plus 2 closed diaper/waste bins in the back-wall corners!
   // ------------------------------------------------------------------
-  const matPP = new THREE.MeshStandardMaterial({ color: '#f2f0ea', roughness: 0.36, metalness: 0.04 });
-  const matPPBack = new THREE.MeshStandardMaterial({ color: '#dedbd2', roughness: 0.48, metalness: 0.06 });
-  const matStrap = new THREE.MeshStandardMaterial({ color: '#5c6e6a', roughness: 0.82 });
-  const matBuckle = new THREE.MeshStandardMaterial({ color: '#2b3235', roughness: 0.4, metalness: 0.55 });
   const matBinBody = new THREE.MeshStandardMaterial({ color: '#e6e4de', roughness: 0.52, metalness: 0.08 });
   const matBinLid = new THREE.MeshStandardMaterial({ color: '#2d3638', roughness: 0.42, metalness: 0.25 });
-  const matSoapBody = new THREE.MeshStandardMaterial({ color: '#f4f2ec', roughness: 0.38, metalness: 0.05 });
-  const matSoapAccent = new THREE.MeshStandardMaterial({ color: '#4f7a74', roughness: 0.45 });
+  const matBinFlap = new THREE.MeshStandardMaterial({ color: '#dedbd2', roughness: 0.48, metalness: 0.06 });
 
-  // Helper: clean architectural fold-down wall-mounted baby changing table (open position)
-  function makeBabyChangingTable() {
-    const g = new THREE.Group();
-    // Wall backplate
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.56, 0.045), matPPBack);
-    back.position.set(0, 0.28, 0.0225);
-    back.castShadow = true; back.receiveShadow = true;
-    g.add(back);
-    // Horizontal hinge tube
-    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.82, 12), matBuckle);
-    hinge.rotation.z = Math.PI / 2;
-    hinge.position.set(0, 0.02, 0.055);
-    g.add(hinge);
-    // Molded concave PP tray protruding cleanly forward (+Z)
-    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.075, 0.50), matPP);
-    tray.position.set(0, 0.02, 0.295);
-    tray.castShadow = true; tray.receiveShadow = true;
-    g.add(tray);
-    // Raised rim border around the tray
-    const rimF = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.045, 0.04), matPP);
-    rimF.position.set(0, 0.07, 0.525);
-    const rimL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.045, 0.50), matPP);
-    rimL.position.set(-0.40, 0.07, 0.295);
-    const rimR = rimL.clone();
-    rimR.position.x = 0.40;
-    g.add(rimF, rimL, rimR);
-    // Woven safety strap + buckle across center
-    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.016, 0.055), matStrap);
-    strap.position.set(0, 0.068, 0.30);
-    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.024, 0.072), matBuckle);
-    buckle.position.set(0, 0.072, 0.30);
-    g.add(strap, buckle);
-    return g;
-  }
-
-  // Helper: closed hygienic diaper / waste bin with hinged dark lid
   function makeClosedBin(w = 0.38, h = 0.62, d = 0.38) {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matBinBody);
@@ -821,42 +781,13 @@ Promise.all([
     const lid = new THREE.Mesh(new THREE.BoxGeometry(w + 0.016, 0.065, d + 0.016), matBinLid);
     lid.position.y = h + 0.032;
     lid.castShadow = true;
-    const flap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, 0.018, d * 0.42), matPPBack);
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, 0.018, d * 0.42), matBinFlap);
     flap.position.set(0, h + 0.068, d * 0.14);
     g.add(body, lid, flap);
     return g;
   }
 
-  // Helper: wall-mounted automatic soap dispenser
-  function makeSoapDispenser() {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.10), matSoapBody);
-    body.castShadow = true;
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.036, 0.102), matSoapAccent);
-    strip.position.y = -0.065;
-    g.add(body, strip);
-    return g;
-  }
-
-  // 07 Gia đình: add missing wall-mounted soap dispenser beside the left-wall sink
-  const famSoap = makeSoapDispenser();
-  famSoap.position.set(4.47, 1.12, -4.42);
-  famSoap.rotation.y = Math.PI / 2;
-  scene.add(famSoap);
-
-  // 08 Thay tã (x = 6.4..8.4, z = -5.4..-3.4):
-  // Left-wall & right-wall fold-down baby changing tables leaving 800mm clear center aisle!
-  const ttTableL = makeBabyChangingTable();
-  ttTableL.position.set(6.43, 0.88, -4.25);
-  ttTableL.rotation.y = Math.PI / 2; // faces +X into the room
-  scene.add(ttTableL);
-
-  const ttTableR = makeBabyChangingTable();
-  ttTableR.position.set(8.37, 0.88, -4.25);
-  ttTableR.rotation.y = -Math.PI / 2; // faces -X into the room
-  scene.add(ttTableR);
-
-  // Two closed diaper/waste bins flanking the back-wall sink (exact CAD corner squares!)
+  // Two closed diaper/waste bins flanking the back-wall sink in 08 Thay tã (exact CAD corner squares!)
   const ttBinL = makeClosedBin(0.38, 0.62, 0.38);
   ttBinL.position.set(6.72, 0.20, -5.12);
   scene.add(ttBinL);
