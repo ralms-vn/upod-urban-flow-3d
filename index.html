@@ -522,8 +522,8 @@ let isRoofCutaway = false;
 let isDimsVisible = false;
 let isTourPlaying = false;
 let isVoiceOn = false;
-let tourElapsed = 0;
-const TOUR_DUR = 9.0; // seconds per stop
+let tourStartTime = 0;
+const TOUR_DUR = 9000; // ms per stop (real wall-clock time)
 let narrTimer = null;
 
 // Architectural overlays (dimension guides + clickable module pins)
@@ -692,7 +692,7 @@ function showNarration(idx) {
 
 function setTourPlaying(on, jumpStart = false) {
   isTourPlaying = on;
-  tourElapsed = 0;
+  tourStartTime = performance.now();
   const tBtn = document.getElementById('btn-tour');
   const pBtn = document.getElementById('btn-narr-play');
   tBtn.classList.toggle('active', on);
@@ -748,7 +748,7 @@ function flyToCamera(idx, keepOrbit = false, fromTour = false) {
   const c = cameras[idx];
   if (!c) return;
   currentCamIdx = idx;
-  tourElapsed = 0;
+  tourStartTime = performance.now();
   if (!fromTour && isTourPlaying) setTourPlaying(false);
   document.querySelectorAll('.nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
   document.getElementById('info-index').textContent = String(idx + 1).padStart(2, '0');
@@ -1609,12 +1609,12 @@ function animate(now) {
       f.eqTex.needsUpdate = true;
     }
   }
-  // Guided narration auto-tour progress & auto-advance
+  // Guided narration auto-tour progress & auto-advance (real wall-clock time)
   if (isTourPlaying && cameras.length > 0) {
-    tourElapsed += dt;
-    const pct = Math.min(100, (tourElapsed / TOUR_DUR) * 100);
+    const elapsed = now - tourStartTime;
+    const pct = Math.min(100, (elapsed / TOUR_DUR) * 100);
     document.getElementById('narr-progress').style.width = `${pct.toFixed(1)}%`;
-    if (tourElapsed >= TOUR_DUR) {
+    if (elapsed >= TOUR_DUR) {
       flyToCamera((currentCamIdx + 1) % cameras.length, false, true);
     }
   }
