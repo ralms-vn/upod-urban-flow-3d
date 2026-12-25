@@ -6,10 +6,23 @@
     "pos": [-11.5, 6.8, 20.5],
     "target": [5.4, 1.3, -1.5],
     "fov": 46,
+    "area": "64,8 m² (10,8 × 6,0 m)",
+    "narration": "Chào mừng bạn đến với U-POD Urban Flow — tổ hợp nhà vệ sinh công cộng di động 5 module bố trí hình chữ U trên kích thước 10,8 × 6,0 m. Không gian được thiết kế mở quanh sân đệm trung tâm, giúp phân luồng rõ ràng và hòa hợp với cảnh quan công viên.",
     "specs": [
       ["Kích thước tổng", "10,8 × 6,0 m (chữ U)"],
       ["Cấu trúc module", "5 khu chức năng tháo lắp"],
       ["Vật liệu vỏ", "Panel trắng ngà · Khung graphite"]
+    ],
+    "fixtures": [
+      "5 module lắp ghép nhanh trên khung đế thép graphite",
+      "Panel cách nhiệt PIR trắng ngà chống ẩm ngoài trời",
+      "Sân đệm chữ U với 5 dải dẫn hướng màu Urban Flow",
+      "Cảnh quan công viên và quảng trường lễ hội phía trước"
+    ],
+    "subViews": [
+      { "name": "Góc chính", "pos": [-11.5, 6.8, 20.5], "target": [5.4, 1.3, -1.5], "fov": 46 },
+      { "name": "Mặt sau kỹ thuật", "pos": [14.5, 6.2, -14.5], "target": [5.4, 1.2, -5.5], "fov": 46 },
+      { "name": "Quảng trường lễ hội", "pos": [-8.0, 5.8, 12.5], "target": [5.4, 2.5, 30.0], "fov": 52 }
     ]
   },
   {
@@ -19,10 +32,22 @@
     "pos": [5.4, 21.5, 4.2],
     "target": [5.4, 0.2, -2.6],
     "fov": 44,
+    "area": "64,8 m² · 5 module + Sân đệm",
+    "narration": "Từ góc nhìn mặt bằng, hai cánh chữ U rộng 2,4 m bố trí Khu Nam và Khu Nữ độc lập; ba module giữa 2,0 × 2,0 m dành cho người khuyết tật, gia đình và thay tã. Hãy bật nút Bóc mái hoặc Kích thước để quan sát chi tiết bên trong và các thông số quy chuẩn.",
     "specs": [
       ["Phân luồng sân", "5 dải màu Urban Flow"],
       ["Sân đệm trung tâm", "Tách luồng Nam / Nữ / Gia đình"],
       ["Khả năng tiếp cận", "Ngưỡng bằng phẳng · Không bậc"]
+    ],
+    "fixtures": [
+      "Cánh trái (2,4 × 6,0 m): Khu Nam (tiểu đứng, chậu đôi, 3 buồng)",
+      "Cánh phải (2,4 × 6,0 m): Khu Nữ (chậu đôi, 2 gương LED, 5 buồng)",
+      "Cụm giữa (3 × 2,0 × 2,0 m): Tiếp cận · Gia đình · Thay tã",
+      "Trạm kỹ thuật độc lập đặt sát mặt sau"
+    ],
+    "subViews": [
+      { "name": "Chính diện trên cao", "pos": [5.4, 21.5, 4.2], "target": [5.4, 0.2, -2.6], "fov": 44 },
+      { "name": "Trục đo 3/4", "pos": [-8.5, 16.0, 9.5], "target": [5.4, 0.5, -3.5], "fov": 46 }
     ]
   },
   {
@@ -32,10 +57,22 @@
     "pos": [5.4, 2.7, 13.8],
     "target": [5.4, 1.3, -1.8],
     "fov": 48,
+    "area": "18,0 m² (6,0 × 3,0 m)",
+    "narration": "Sân đệm trung tâm đóng vai trò điều tiết dòng người giờ cao điểm, dẫn trực tiếp đến từng khu chức năng bằng năm dải màu nhận diện trên nền gạch. Mái che lấy sáng polycarbonate UV kết hợp dải LED 3500K giúp không gian sáng thoáng cả ngày lẫn đêm.",
     "specs": [
       ["Chỉ dẫn màu", "5 làn màu riêng biệt"],
       ["Biển hiệu", "Icon lớn · Đọc rõ từ xa"],
       ["Chiếu sáng mái", "LED tuyến tính 3500K"]
+    ],
+    "fixtures": [
+      "Mái hiên polycarbonate UV 10 mm trên khung nhôm 80",
+      "5 dải chỉ dẫn sàn màu dẫn lối từng module",
+      "Biển hiệu pictogram tương phản cao cho người thị lực kém",
+      "Đèn LED tuyến tính 3500K chiếu sáng đồng đều ban đêm"
+    ],
+    "subViews": [
+      { "name": "Lối vào trung tâm", "pos": [5.4, 2.7, 13.8], "target": [5.4, 1.3, -1.8], "fov": 48 },
+      { "name": "Mái che & đèn", "pos": [-1.2, 2.4, 6.2], "target": [5.8, 2.3, -2.0], "fov": 54 }
     ]
   },
   {
@@ -45,10 +82,23 @@
     "pos": [1.281, 1.398, -5.848],
     "target": [2.319, 0.834, -3.933],
     "fov": 58,
+    "area": "14,4 m² (2,4 × 6,0 m)",
+    "narration": "Khu Nam có diện tích 14,4 m², tách biệt dãy 6 bồn tiểu cảm ứng có vách ngăn riêng tư ở một phía và 3 buồng vệ sinh kín đáo phía đối diện. Khu rửa tay đặt gần lối ra với chậu đôi, vòi tự động và gương LED 3500K.",
     "specs": [
       ["Vách riêng tư", "Compact HPL ấm chống ẩm"],
       ["Chiếu sáng", "150–200 lx buồng · 250–300 lx gương"],
       ["Sàn hoàn thiện", "Vinyl chống trượt R11"]
+    ],
+    "fixtures": [
+      "6 bồn tiểu cảm ứng (1 bồn thấp 430 mm cho trẻ em)",
+      "5 vách chắn tiểu chống ẩm mặt mờ",
+      "3 buồng vệ sinh vách Compact HPL có khóa chỉ báo",
+      "Lavabo đôi + 2 bình xà phòng cảm ứng + gương LED"
+    ],
+    "subViews": [
+      { "name": "Góc chuẩn", "pos": [1.281, 1.398, -5.848], "target": [2.319, 0.834, -3.933], "fov": 58 },
+      { "name": "Hàng 6 bồn tiểu", "pos": [0.95, 1.45, -1.35], "target": [2.35, 0.85, -4.40], "fov": 64 },
+      { "name": "Lavabo & gương", "pos": [1.75, 1.45, -0.75], "target": [0.05, 1.25, -0.75], "fov": 64 }
     ]
   },
   {
@@ -56,12 +106,24 @@
     "sub": "Chậu đôi · Gương LED · 5 buồng",
     "kicker": "Module 02 / 05",
     "pos": [10.0, 1.48, -0.25],
-    "target": [10.0, 1.48, -4.50],
+    "target": [10.0, 1.48, -4.5],
     "fov": 74,
+    "area": "14,4 m² (2,4 × 6,0 m)",
+    "narration": "Khu Nữ được ưu tiên công suất với 5 buồng vệ sinh khép kín nhằm giảm tối đa thời gian chờ đợi tại công viên và sự kiện đông người. Khu lavabo đôi được bố trí hai gương LED bo góc R105 đối xứng cùng hai vòi cảm ứng Inox 304 và bình xà phòng riêng.",
     "specs": [
       ["Khu rửa tay", "2 chậu cùng phía · Inox 304"],
       ["Số lượng buồng", "5 buồng kín đáo · Khóa chỉ báo"],
       ["Độ rọi gương", "250–300 lx (LED 3500K)"]
+    ],
+    "fixtures": [
+      "5 buồng vệ sinh riêng tư bước 880 mm, tay kéo inox",
+      "Chậu rửa đôi cùng phía liền khối dễ vệ sinh",
+      "2 gương LED bo góc R105 viền nhôm đen đối xứng",
+      "2 vòi cảm ứng cổ cong Inox 304 + 2 bình xà phòng"
+    ],
+    "subViews": [
+      { "name": "Chậu đôi & 2 gương", "pos": [10.0, 1.48, -0.25], "target": [10.0, 1.48, -4.5], "fov": 74 },
+      { "name": "Hành lang 5 buồng", "pos": [9.45, 1.45, -1.65], "target": [10.1, 1.15, -5.6], "fov": 64 }
     ]
   },
   {
@@ -71,10 +133,23 @@
     "pos": [3.01, 1.522, -2.994],
     "target": [3.889, 0.821, -4.885],
     "fov": 58,
+    "area": "4,0 m² (2,0 × 2,0 m)",
+    "narration": "Module Tiếp cận đạt chuẩn cho người sử dụng xe lăn với vùng quay trở đường kính 1.500 mm hoàn toàn thông thoáng. Thiết bị an toàn gồm tay vịn inox gập, tay vịn tường cố định, chậu rửa tầm thấp và nút gọi khẩn cấp SOS đặt trong tầm tay ngồi.",
     "specs": [
       ["Vùng xoay xe lăn", "Ø 1.500 mm thông thoáng"],
       ["Tay vịn an toàn", "Inox 304 Ø32–38 mm"],
       ["Hỗ trợ khẩn cấp", "Nút gọi SOS tầm tay ngồi"]
+    ],
+    "fixtures": [
+      "Vòng xoay xe lăn tiêu chuẩn Ø 1.500 mm (bật Kích thước để xem)",
+      "Bồn cầu cao tiếp cận + tay vịn gập + tay vịn tường inox 304",
+      "Nút gọi khẩn cấp SOS có dây kéo trong tầm ngồi",
+      "Chậu rửa, vòi cảm ứng, gương nghiêng & bình xà phòng"
+    ],
+    "subViews": [
+      { "name": "Bồn cầu & tay vịn", "pos": [3.01, 1.522, -2.994], "target": [3.889, 0.821, -4.885], "fov": 58 },
+      { "name": "Chậu rửa & nút SOS", "pos": [2.85, 1.38, -4.25], "target": [4.38, 1.05, -4.05], "fov": 62 },
+      { "name": "Vùng xoay Ø1500", "pos": [3.4, 3.8, -2.1], "target": [3.45, 0.25, -4.35], "fov": 56 }
     ]
   },
   {
@@ -84,10 +159,22 @@
     "pos": [6.217, 1.613, -3.123],
     "target": [5.182, 0.675, -4.822],
     "fov": 58,
+    "area": "4,0 m² (2,0 × 2,0 m)",
+    "narration": "Module Gia đình phục vụ đồng thời phụ huynh và trẻ nhỏ với bồn cầu người lớn, bồn cầu trẻ em ngăn cách bởi vách lửng cùng bồn tiểu thấp. Bàn thay tã gập tường được đặt cùng vách với lavabo ở độ cao bằng mép chậu và chừa khoảng hở thoáng sạch.",
     "specs": [
       ["Thiết bị kép", "Bồn cầu người lớn & trẻ em"],
       ["Chậu rửa thấp", "Đúng tầm mắt trẻ nhỏ"],
       ["Chăm sóc bé", "Bàn thay tã gập có đai giữ"]
+    ],
+    "fixtures": [
+      "Bồn cầu người lớn + bồn cầu trẻ em ngăn vách lửng",
+      "Bồn tiểu trẻ em xả ẩn cao độ 304 mm",
+      "Lavabo + vòi tự động + bình xà phòng + gương LED R105",
+      "Bàn thay tã gập PP đặt cạnh lavabo, có đai giữ an toàn"
+    ],
+    "subViews": [
+      { "name": "2 bồn cầu & tiểu", "pos": [6.217, 1.613, -3.123], "target": [5.182, 0.675, -4.822], "fov": 58 },
+      { "name": "Lavabo & bàn thay tã", "pos": [6.05, 1.48, -4.05], "target": [4.42, 1.08, -3.72], "fov": 64 }
     ]
   },
   {
@@ -97,10 +184,47 @@
     "pos": [6.885, 1.587, -3.247],
     "target": [7.441, 0.996, -5.292],
     "fov": 58,
+    "area": "4,0 m² (2,0 × 2,0 m)",
+    "narration": "Phòng Thay tã và Chăm sóc bé được bố trí đối xứng với hai băng ghế gỗ nghỉ, hai bàn thay tã gập gắn hai vách bên và chậu rửa trung tâm. Hai thùng rác tã nắp kín đặt gọn ở góc sau nhằm kiểm soát mùi và giữ vệ sinh tuyệt đối.",
     "specs": [
       ["Gương soi", "Gương bo R105 · Viền LED 3500K"],
       ["Bàn thay tã", "Nhựa kháng khuẩn dễ lau chùi"],
       ["Tiện ích kèm", "Ghế nghỉ gỗ & thùng rác kín"]
+    ],
+    "fixtures": [
+      "2 bàn thay tã gập kháng khuẩn đối xứng hai vách bên",
+      "2 băng ghế gỗ ngồi nghỉ và cho bé ăn",
+      "2 thùng rác tã nắp kín góc tường sau",
+      "Chậu rửa trung tâm + vòi cảm ứng + xà phòng + gương LED"
+    ],
+    "subViews": [
+      { "name": "Chậu rửa & gương", "pos": [6.885, 1.587, -3.247], "target": [7.441, 0.996, -5.292], "fov": 58 },
+      { "name": "2 bàn thay tã & ghế gỗ", "pos": [7.4, 1.72, -2.15], "target": [7.4, 0.82, -4.65], "fov": 66 }
+    ]
+  },
+  {
+    "label": "Kỹ thuật",
+    "sub": "Bể cấp · Bể thải · Bơm tăng áp",
+    "kicker": "Trạm kỹ thuật sau",
+    "pos": [5.4, 4.1, -9.8],
+    "target": [5.4, 1.0, -6.6],
+    "fov": 52,
+    "area": "6,8 m² (mở đỉnh bảo trì)",
+    "narration": "Trạm kỹ thuật độc lập nằm phía sau tổ hợp U-POD, tích hợp bồn nước sạch gân tăng cứng, bể chứa nước thải kín có nắp thăm inox, cụm bơm tăng áp kèm bộ lọc và tủ điện điều khiển. Khung bao mở đỉnh giúp đội vận hành kiểm tra, hút thải nhanh mà không ảnh hưởng người dùng bên trong.",
+    "specs": [
+      ["Cấp nước", "Bồn gân tăng cứng + bơm tăng áp"],
+      ["Xử lý thải", "Bể chứa kín có nắp thăm inox"],
+      ["Vận hành", "Tủ điện điều khiển · Bảo trì độc lập"]
+    ],
+    "fixtures": [
+      "Bồn cấp nước sạch có gân tăng cứng và chân đế thép",
+      "Bể chứa nước thải kín kèm nắp thăm & ống thông hơi",
+      "Cụm bơm tăng áp, cột lọc đứng và đường ống inox",
+      "Tủ điện điều khiển và khung viền thép graphite mở đỉnh"
+    ],
+    "subViews": [
+      { "name": "Toàn cảnh trạm", "pos": [5.4, 4.1, -9.8], "target": [5.4, 1.0, -6.6], "fov": 52 },
+      { "name": "Nhìn thẳng từ trên xuống", "pos": [5.4, 7.2, -6.8], "target": [5.4, 0.8, -6.7], "fov": 46 }
     ]
   }
 ]
