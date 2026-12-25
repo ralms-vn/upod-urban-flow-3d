@@ -787,14 +787,72 @@ Promise.all([
     return g;
   }
 
-  // Two closed diaper/waste bins flanking the back-wall sink in 08 Thay tã (exact CAD corner squares!)
-  const ttBinL = makeClosedBin(0.38, 0.62, 0.38);
-  ttBinL.position.set(6.72, 0.20, -5.12);
+  // Two closed diaper/waste bins flanking the back-wall sink in 08 Thay tã (flush to back wall)
+  const ttBinL = makeClosedBin(0.38, 0.62, 0.36);
+  ttBinL.position.set(6.72, 0.20, -5.16);
   scene.add(ttBinL);
 
-  const ttBinR = makeClosedBin(0.38, 0.62, 0.38);
-  ttBinR.position.set(8.08, 0.20, -5.12);
+  const ttBinR = makeClosedBin(0.38, 0.62, 0.36);
+  ttBinR.position.set(8.08, 0.20, -5.16);
   scene.add(ttBinR);
+
+  // Restore ALL 3 clean fold-down baby changing tables with exact non-overlapping clearances!
+  const matPP = new THREE.MeshStandardMaterial({ color: '#f2f0ea', roughness: 0.36, metalness: 0.04 });
+  const matPPBack = new THREE.MeshStandardMaterial({ color: '#dedbd2', roughness: 0.48, metalness: 0.06 });
+  const matStrap = new THREE.MeshStandardMaterial({ color: '#5c6e6a', roughness: 0.82 });
+  const matBuckle = new THREE.MeshStandardMaterial({ color: '#2b3235', roughness: 0.4, metalness: 0.55 });
+
+  function makeBabyChangingTable(width = 0.62, depth = 0.44) {
+    const g = new THREE.Group();
+    // Wall backplate
+    const back = new THREE.Mesh(new THREE.BoxGeometry(width + 0.02, 0.52, 0.04), matPPBack);
+    back.position.set(0, 0.26, 0.02);
+    back.castShadow = true; back.receiveShadow = true;
+    g.add(back);
+    // Horizontal hinge tube
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, width - 0.04, 12), matBuckle);
+    hinge.rotation.z = Math.PI / 2;
+    hinge.position.set(0, 0.02, 0.05);
+    g.add(hinge);
+    // Molded PP changing tray protruding forward (+Z)
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(width, 0.07, depth), matPP);
+    tray.position.set(0, 0.02, 0.04 + depth * 0.5);
+    tray.castShadow = true; tray.receiveShadow = true;
+    g.add(tray);
+    // Raised safety rim along front & sides
+    const rimF = new THREE.Mesh(new THREE.BoxGeometry(width, 0.042, 0.036), matPP);
+    rimF.position.set(0, 0.066, 0.04 + depth - 0.018);
+    const rimL = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.042, depth), matPP);
+    rimL.position.set(-width * 0.5 + 0.018, 0.066, 0.04 + depth * 0.5);
+    const rimR = rimL.clone();
+    rimR.position.x = width * 0.5 - 0.018;
+    g.add(rimF, rimL, rimR);
+    // Safety strap + buckle
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(width * 0.72, 0.015, 0.05), matStrap);
+    strap.position.set(0, 0.063, 0.04 + depth * 0.52);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.022, 0.066), matBuckle);
+    buckle.position.set(0, 0.068, 0.04 + depth * 0.52);
+    g.add(strap, buckle);
+    return g;
+  }
+
+  // Table 1 — 07 Gia đình (right wall, completely clear of toilets & child urinal!)
+  const famTable = makeBabyChangingTable(0.72, 0.44);
+  famTable.position.set(6.37, 0.88, -4.18);
+  famTable.rotation.y = -Math.PI / 2;
+  scene.add(famTable);
+
+  // Tables 2 & 3 — 08 Thay tã (left & right walls, centered cleanly in the 0.70m gap
+  // between the back-wall bins [-5.34..-4.98] and wooden benches [-4.23..-3.03]!)
+  const ttTableL = makeBabyChangingTable(0.62, 0.44);
+  ttTableL.position.set(6.43, 0.86, -4.58);
+  ttTableL.rotation.y = Math.PI / 2;
+  scene.add(ttTableL);
+
+  const ttTableR = makeBabyChangingTable(0.62, 0.44);
+  ttTableR.position.set(8.37, 0.86, -4.58);
+  ttTableR.rotation.y = -Math.PI / 2;
+  scene.add(ttTableR);
 
   // ------------------------------------------------------------------
   // 6. LIVELY PULSING OUTDOOR FESTIVAL STAGE (fills the front plaza horizon!)
