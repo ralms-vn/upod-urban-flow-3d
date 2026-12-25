@@ -845,9 +845,9 @@ Promise.all([
     if (nm.includes('thân_sứ') && nm.includes('011')) famSinkBox.expandByObject(obj);
   });
   const famTableY = famSinkBox.isEmpty() ? 0.88 : famSinkBox.max.y - 0.055; // top of tray flush with lavabo rim
-  const famTable = makeBabyChangingTable(0.72, 0.44);
-  famTable.position.set(4.84, famTableY, -3.42);
-  famTable.rotation.y = Math.PI; // mounted on front return wall, facing -Z into the room
+  const famTable = makeBabyChangingTable(0.62, 0.44);
+  famTable.position.set(4.42, famTableY, -3.37); // spans z=-3.68..-3.06 (clean 19cm gap from lavabo & 4cm from corner!)
+  famTable.rotation.y = Math.PI / 2; // mounted flush on lavabo wall, facing +X into the room
   scene.add(famTable);
 
   // Tables 2 & 3 — 08 Thay tã (left & right walls, centered cleanly in the 0.70m gap
