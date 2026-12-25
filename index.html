@@ -836,10 +836,18 @@ Promise.all([
     return g;
   }
 
-  // Table 1 — 07 Gia đình (right wall, completely clear of toilets & child urinal!)
+  // Table 1 — 07 Gia đình: placed in the front-left corner beside the lavabo & soap dispenser,
+  // mounted flush on the front return wall (facing -Z) at the EXACT SAME height as the lavabo rim!
+  const famSinkBox = new THREE.Box3();
+  upodGltf.scene.traverse(obj => {
+    if (!obj.isMesh) return;
+    const nm = (obj.name || '').toLowerCase();
+    if (nm.includes('thân_sứ') && nm.includes('011')) famSinkBox.expandByObject(obj);
+  });
+  const famTableY = famSinkBox.isEmpty() ? 0.88 : famSinkBox.max.y - 0.055; // top of tray flush with lavabo rim
   const famTable = makeBabyChangingTable(0.72, 0.44);
-  famTable.position.set(6.37, 0.88, -4.18);
-  famTable.rotation.y = -Math.PI / 2;
+  famTable.position.set(4.84, famTableY, -3.42);
+  famTable.rotation.y = Math.PI; // mounted on front return wall, facing -Z into the room
   scene.add(famTable);
 
   // Tables 2 & 3 — 08 Thay tã (left & right walls, centered cleanly in the 0.70m gap
