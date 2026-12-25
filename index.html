@@ -270,6 +270,7 @@
   <button class="tool-btn" id="btn-dims">Kích thước</button>
   <button class="tool-btn active" id="btn-orbit">Dừng xoay</button>
   <button class="tool-btn" id="btn-night">Chế độ đêm</button>
+  <button class="tool-btn active" id="btn-hq">Đồ họa: Cao</button>
   <button class="tool-btn" id="btn-reset">Đặt lại</button>
   <button class="tool-btn" id="btn-full">Toàn màn hình</button>
 </div>
@@ -334,6 +335,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const wrap = document.getElementById('canvas-wrap');
 const loaderEl = document.getElementById('loader');
@@ -359,11 +366,66 @@ scene.background = new THREE.Color('#c8dce8');
 scene.fog = new THREE.Fog('#cfe0e8', 42, 130);
 
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
+pmremGenerator.compileEquirectangularShader();
 scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.78;
+scene.backgroundBlurriness = 0.04;
+
+let hdriEnvTex = null;
+let hdriBgTex = null;
+let isHighQuality = true;
+let composer = null;
+let gtaoPass = null;
+let bloomPass = null;
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 300);
 camera.position.set(-11.5, 6.8, 20.5);
+
+// Safe WebGL2 MSAA HalfFloat Post-Processing Pipeline (GTAO contact shadows + soft LED Bloom)
+try {
+  const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+    samples: 4,
+    type: THREE.HalfFloatType,
+  });
+  composer = new EffectComposer(renderer, rt);
+  composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  composer.setSize(window.innerWidth, window.innerHeight);
+  composer.addPass(new RenderPass(scene, camera));
+
+  gtaoPass = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+  gtaoPass.output = GTAOPass.OUTPUT.Default;
+  gtaoPass.updateGtaoMaterial({
+    radius: 0.38,
+    distanceExponent: 1.8,
+    thickness: 1.0,
+    scale: 1.12,
+    samples: 12,
+  });
+  gtaoPass.updatePdMaterial({
+    lumaPhi: 10,
+    depthPhi: 2,
+    normalPhi: 3,
+    radius: 4,
+    rings: 2,
+    samples: 12,
+  });
+  composer.addPass(gtaoPass);
+
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.18,
+    0.55,
+    0.96
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+} catch (err) {
+  console.warn('Post-processing disabled, falling back to standard renderer:', err);
+  composer = null;
+  gtaoPass = null;
+  bloomPass = null;
+  isHighQuality = false;
+}
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -385,16 +447,19 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight('#fff1d6', 2.55);
 sunLight.position.set(-22, 18, 16);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(4096, 4096);
 sunLight.shadow.camera.near = 2;
 sunLight.shadow.camera.far = 90;
-const sd = 28;
+const sd = 22;
 sunLight.shadow.camera.left = -sd;
 sunLight.shadow.camera.right = sd;
 sunLight.shadow.camera.top = sd;
 sunLight.shadow.camera.bottom = -sd;
-sunLight.shadow.bias = -0.0005;
+sunLight.shadow.bias = -0.0003;
+sunLight.shadow.normalBias = 0.025;
+sunLight.target.position.set(5.4, 0.5, -2.0);
 scene.add(sunLight);
+scene.add(sunLight.target);
 
 // Softened interior LED lights so white walls/fixtures keep natural shading & never wash out!
 const interiorLights = [];
@@ -422,7 +487,8 @@ const skyMat = new THREE.ShaderMaterial({
   vertexShader: `varying vec3 vW; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vW=wp.xyz; gl_Position=projectionMatrix*viewMatrix*wp; }`,
   fragmentShader: `uniform vec3 topColor,bottomColor; uniform float offset,exponent; varying vec3 vW; void main(){ float h=normalize(vW+vec3(0.0,offset,0.0)).y; gl_FragColor=vec4(mix(bottomColor,topColor,max(pow(max(h,0.0),exponent),0.0)),1.0); }`
 });
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), skyMat));
+const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), skyMat);
+scene.add(skyMesh);
 
 function updateTimeOfDay(hour) {
   const hh = Math.floor(hour);
@@ -433,7 +499,7 @@ function updateTimeOfDay(hour) {
   const t = Math.max(0, Math.min(1, (hour - 6) / 12.5));
   const elev = Math.sin(t * Math.PI);
   const az = (t - 0.5) * Math.PI * 1.1;
-  sunLight.position.set(Math.sin(az) * 32, Math.max(1.5, elev * 28), Math.cos(az) * 26);
+  sunLight.position.set(5.4 + Math.sin(az) * 32, Math.max(1.8, elev * 28), -2.0 + Math.cos(az) * 26);
 
   const isNight = hour >= 19.0 || hour <= 6.2;
   const isGolden = !isNight && (hour < 8.5 || hour > 15.8);
@@ -442,31 +508,63 @@ function updateTimeOfDay(hour) {
   if (isNight) {
     sunLight.intensity = 0.22; sunLight.color.set('#7fa2d8');
     hemiLight.intensity = 0.42; hemiLight.color.set('#384d6c'); hemiLight.groundColor.set('#18221c');
-    scene.environmentIntensity = 0.30;
+    scene.environmentIntensity = 0.26;
+    scene.background = null;
+    skyMesh.visible = true;
     skyMat.uniforms.topColor.value.set('#08101c'); skyMat.uniforms.bottomColor.value.set('#1b2a3c');
     scene.fog.color.set('#131f2e');
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
+    if (bloomPass) bloomPass.strength = 0.48;
     interiorLights.forEach(l => l.intensity = 2.6);
   } else if (isGolden) {
     sunLight.intensity = 2.65; sunLight.color.set('#ffd29b');
-    hemiLight.intensity = 0.88; hemiLight.color.set('#ffe2c2'); hemiLight.groundColor.set('#565e44');
-    scene.environmentIntensity = 0.78;
+    hemiLight.intensity = 0.85; hemiLight.color.set('#ffe2c2'); hemiLight.groundColor.set('#565e44');
+    scene.environmentIntensity = 0.88;
+    if (hdriBgTex) {
+      scene.background = hdriBgTex;
+      scene.backgroundIntensity = 0.72;
+      scene.backgroundBlurriness = 0.04;
+      skyMesh.visible = false;
+    } else {
+      skyMesh.visible = true;
+    }
     skyMat.uniforms.topColor.value.set('#4c76a8'); skyMat.uniforms.bottomColor.value.set('#ecd0b5');
     scene.fog.color.set('#dfcbb8');
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.04;
+    if (bloomPass) bloomPass.strength = 0.24;
     interiorLights.forEach(l => l.intensity = 1.15);
   } else {
     sunLight.intensity = 2.45; sunLight.color.set('#fff6e5');
-    hemiLight.intensity = 1.02; hemiLight.color.set('#d9efff'); hemiLight.groundColor.set('#647358');
-    scene.environmentIntensity = 0.85;
+    hemiLight.intensity = 0.96; hemiLight.color.set('#d9efff'); hemiLight.groundColor.set('#647358');
+    scene.environmentIntensity = 0.92;
+    if (hdriBgTex) {
+      scene.background = hdriBgTex;
+      scene.backgroundIntensity = 0.92;
+      scene.backgroundBlurriness = 0.04;
+      skyMesh.visible = false;
+    } else {
+      skyMesh.visible = true;
+    }
     skyMat.uniforms.topColor.value.set('#3d82c4'); skyMat.uniforms.bottomColor.value.set('#dcebf4');
     scene.fog.color.set('#d4e4ee');
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.00;
+    if (bloomPass) bloomPass.strength = 0.18;
     interiorLights.forEach(l => l.intensity = 0.65);
   }
 }
 updateTimeOfDay(16.0);
 document.getElementById('tod-slider').addEventListener('input', e => updateTimeOfDay(parseFloat(e.target.value)));
+
+// Load real 2K park HDRI (Greenwich Park EXR) for D5-style natural reflections & sky
+new EXRLoader().load('./textures/greenwich_park_2k.exr', exrTex => {
+  exrTex.mapping = THREE.EquirectangularReflectionMapping;
+  hdriBgTex = exrTex;
+  hdriEnvTex = pmremGenerator.fromEquirectangular(exrTex).texture;
+  scene.environment = hdriEnvTex;
+  updateTimeOfDay(parseFloat(document.getElementById('tod-slider').value));
+}, undefined, err => {
+  console.warn('HDRI load fallback to RoomEnvironment:', err);
+});
 
 // ------------------------------------------------------------------
 // 3. Real 2K PBR Concrete Paver Plaza + Rich Turf Lawns
@@ -483,7 +581,11 @@ pDiff.colorSpace = THREE.SRGBColorSpace;
 });
 const plaza = new THREE.Mesh(
   new THREE.PlaneGeometry(140, 120),
-  new THREE.MeshStandardMaterial({ map: pDiff, normalMap: pNorm, roughnessMap: pRough, color: '#e6e3dd', roughness: 0.92 })
+  new THREE.MeshStandardMaterial({
+    map: pDiff, normalMap: pNorm, roughnessMap: pRough,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    color: '#e6e3dd', roughness: 0.84, envMapIntensity: 0.65,
+  })
 );
 plaza.rotation.x = -Math.PI / 2;
 plaza.position.set(5.4, -0.02, -1.0);
@@ -844,17 +946,23 @@ function tuneMaterials(root, forceDoubleSide = false) {
       if (forceDoubleSide) m.side = THREE.DoubleSide;
       const mn = (m.name || '').toLowerCase();
       if (mn.includes('gương') || mn.includes('guong') || mn.includes('mirror')) {
-        m.color?.set('#dce6eb');
-        m.metalness = 1.0; m.roughness = 0.04; m.envMapIntensity = 1.65;
-      } else if (mn.includes('inox') || mn.includes('đồng') || mn.includes('dong')) {
-        m.metalness = 0.90; m.roughness = Math.min(m.roughness ?? 0.25, 0.26); m.envMapIntensity = 1.45;
+        m.color?.set('#e4ecef');
+        m.metalness = 1.0; m.roughness = 0.03; m.envMapIntensity = 1.85;
+      } else if (mn.includes('inox') || mn.includes('đồng') || mn.includes('dong') || mn.includes('vòi') || mn.includes('chân_vòi') || mn.includes('tay_vịn')) {
+        m.metalness = 0.92; m.roughness = Math.min(m.roughness ?? 0.22, 0.22); m.envMapIntensity = 1.65;
+      } else if (mn.includes('thân_sứ') || mn.includes('sứ') || mn.includes('bồn_cầu') || mn.includes('tiểu') || mn.includes('ceramic') || mn.includes('porcelain')) {
+        m.roughness = 0.14; m.metalness = 0.04; m.envMapIntensity = 1.25;
+      } else if (mn.includes('gỗ') || mn.includes('wood') || mn.includes('băng_ghế') || mn.includes('hpl') || mn.includes('compact')) {
+        m.roughness = 0.42; m.envMapIntensity = 0.78;
       } else if (mn.includes('graphite') || mn.includes('khung') || mn.includes('nhôm') || mn.includes('steel') || m.metalness >= 0.5) {
-        m.envMapIntensity = 1.35;
-        if (m.color && m.color.r < 0.08 && m.color.g < 0.08 && m.color.b < 0.08) m.color.set('#2c3438');
-        if (m.roughness > 0.45) m.roughness = 0.34;
-      } else if (mn.includes('tán_sáng') || mn.includes('mặt_đèn') || mn.includes('fff5da')) {
-        // Gentle warm LED glow without blowing out interior walls
-        if (m.emissiveIntensity > 1.2) m.emissiveIntensity = 1.0;
+        m.envMapIntensity = 1.45;
+        if (m.color && m.color.r < 0.08 && m.color.g < 0.08 && m.color.b < 0.08) m.color.set('#283034');
+        if (m.roughness > 0.45) m.roughness = 0.30;
+      } else if (mn.includes('lt_led') || mn.includes('tán_sáng') || mn.includes('mặt_đèn') || mn.includes('fff5da') || mn.includes('tán_quang')) {
+        if (!m.emissive || (m.emissive.r + m.emissive.g + m.emissive.b) < 0.05) {
+          m.emissive?.set('#fff0d2');
+        }
+        m.emissiveIntensity = 1.45;
       }
       m.needsUpdate = true;
     });
@@ -1452,6 +1560,18 @@ document.getElementById('btn-night').addEventListener('click', e => {
   e.currentTarget.classList.toggle('active', goingNight);
   e.currentTarget.textContent = goingNight ? 'Chế độ ngày' : 'Chế độ đêm';
 });
+const btnHq = document.getElementById('btn-hq');
+if (!composer) {
+  btnHq.classList.remove('active');
+  btnHq.textContent = 'Đồ họa: Nhẹ';
+  btnHq.disabled = true;
+}
+btnHq.addEventListener('click', () => {
+  if (!composer) return;
+  isHighQuality = !isHighQuality;
+  btnHq.classList.toggle('active', isHighQuality);
+  btnHq.textContent = isHighQuality ? 'Đồ họa: Cao' : 'Đồ họa: Nhẹ';
+});
 document.getElementById('btn-reset').addEventListener('click', () => {
   if (isRoofCutaway) setRoofCutaway(false);
   if (isTourPlaying) setTourPlaying(false);
@@ -1498,9 +1618,13 @@ document.addEventListener('fullscreenchange', () => {
   document.getElementById('btn-full').textContent = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình';
 });
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(w, h);
+  if (composer) composer.setSize(w, h);
+  if (gtaoPass) gtaoPass.setSize(w, h);
+  if (bloomPass) bloomPass.setSize(w, h);
 });
 
 // Keyboard free-walk controls (WASD / Arrow keys + Q/E elevation + Shift sprint)
@@ -1628,7 +1752,8 @@ function animate(now) {
     if (u >= 1) camAnim = null;
   }
   controls.update();
-  renderer.render(scene, camera);
+  if (isHighQuality && composer) composer.render();
+  else renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);
 </script>
