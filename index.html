@@ -225,6 +225,55 @@
   .nav-btn.active { color: var(--ink); font-weight: 700; border-top-color: var(--accent); background: rgba(29,78,74,0.07); }
   body.night .nav-btn.active { background: rgba(124,196,184,0.12); }
 
+  /* Top-right Architectural Tools Drawer */
+  .tools-drawer {
+    position: fixed; top: 64px; right: 24px; z-index: 12;
+    width: 292px; max-height: calc(100vh - 235px); overflow-y: auto;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 2px;
+    padding: 13px 14px; display: none; flex-direction: column; gap: 12px;
+  }
+  .tools-drawer.open { display: flex; }
+  .tools-section { display: flex; flex-direction: column; gap: 7px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .tools-section:last-child { padding-bottom: 0; border-bottom: none; }
+  .tools-title {
+    font-family: var(--mono); font-size: 9.5px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .seg-row { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+  .seg-btn {
+    background: transparent; border: none; border-right: 1px solid var(--line);
+    color: var(--ink); font-family: var(--sans); font-size: 11px; font-weight: 500;
+    padding: 6px 4px; cursor: pointer; transition: background 0.15s ease;
+  }
+  .seg-btn:last-child { border-right: none; }
+  .seg-btn:hover { background: rgba(24,26,24,0.06); }
+  body.night .seg-btn:hover { background: rgba(255,255,255,0.08); }
+  .seg-btn.active { background: var(--accent); color: #f6f4ef; font-weight: 600; }
+  body.night .seg-btn.active { color: #101416; }
+  .sec-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; }
+  .sec-val { color: var(--ink); font-weight: 600; }
+  .mini-btn {
+    background: transparent; border: 1px solid var(--line); border-radius: 2px;
+    color: var(--ink); font-family: var(--mono); font-size: 10px; padding: 3px 8px; cursor: pointer;
+  }
+  .mini-btn:hover { background: rgba(24,26,24,0.06); }
+  body.night .mini-btn:hover { background: rgba(255,255,255,0.08); }
+  .mini-btn.active { background: var(--ink); color: #f6f4ef; }
+  body.night .mini-btn.active { background: #f0eee9; color: #121618; }
+  .sec-note { font-size: 10px; color: var(--ink-muted); line-height: 1.35; }
+  .tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .drawer-toggle {
+    background: transparent; border: 1px solid var(--line); border-radius: 2px;
+    color: var(--ink); font-family: var(--sans); font-size: 11px; font-weight: 500;
+    padding: 7px 6px; cursor: pointer; text-align: center; transition: all 0.15s ease;
+  }
+  .drawer-toggle:hover { background: rgba(24,26,24,0.06); }
+  body.night .drawer-toggle:hover { background: rgba(255,255,255,0.08); }
+  .drawer-toggle.active { background: var(--ink); border-color: var(--ink); color: #f6f4ef; font-weight: 600; }
+  body.night .drawer-toggle.active { background: #f0eee9; border-color: #f0eee9; color: #121618; }
+  .eye-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+
   @media (max-width: 1180px) {
     .narration-bar {
       top: 68px; bottom: auto; left: 50%; transform: translateX(-50%);
@@ -266,14 +315,50 @@
 
 <div class="top-actions">
   <button class="tool-btn" id="btn-tour">Thuyết minh</button>
-  <button class="tool-btn" id="btn-roof">Bóc mái</button>
-  <button class="tool-btn" id="btn-dims">Kích thước</button>
+  <button class="tool-btn" id="btn-section">Mặt cắt</button>
+  <button class="tool-btn" id="btn-tools">Công cụ ▾</button>
   <button class="tool-btn active" id="btn-orbit">Dừng xoay</button>
   <button class="tool-btn" id="btn-night">Chế độ đêm</button>
   <button class="tool-btn active" id="btn-hq">Đồ họa: Cao</button>
   <button class="tool-btn" id="btn-reset">Đặt lại</button>
   <button class="tool-btn" id="btn-full">Toàn màn hình</button>
 </div>
+
+<aside class="tools-drawer" id="tools-drawer">
+  <div class="tools-section">
+    <div class="tools-title"><span>Mặt cắt kiến trúc (X / Y / Z)</span></div>
+    <div class="seg-row" id="sec-axis-row">
+      <button class="seg-btn active" data-axis="off">Tắt</button>
+      <button class="seg-btn" data-axis="x">Trục X</button>
+      <button class="seg-btn" data-axis="y">Trục Y</button>
+      <button class="seg-btn" data-axis="z">Trục Z</button>
+    </div>
+    <div class="sec-meta">
+      <span class="sec-val" id="sec-val">Đang tắt</span>
+      <button class="mini-btn" id="btn-sec-flip" disabled>Đảo chiều</button>
+    </div>
+    <input type="range" id="sec-slider" min="0.15" max="3.30" step="0.02" value="1.55" disabled />
+    <div class="sec-note" id="sec-note">Chọn trục X, Y hoặc Z rồi kéo thanh trượt để cắt xuyên mô hình U-POD.</div>
+  </div>
+  <div class="tools-section">
+    <div class="tools-title"><span>Phân tích &amp; Mô phỏng</span></div>
+    <div class="tools-grid">
+      <button class="drawer-toggle" id="btn-roof">Bóc mái</button>
+      <button class="drawer-toggle" id="btn-explode">Tách module</button>
+      <button class="drawer-toggle" id="btn-flow">Luồng Urban Flow</button>
+      <button class="drawer-toggle" id="btn-ergo">Công thái học</button>
+    </div>
+  </div>
+  <div class="tools-section">
+    <div class="tools-title"><span>Tầm mắt người dùng (WASD)</span></div>
+    <div class="eye-grid" id="eye-grid">
+      <button class="drawer-toggle active" data-eye="free">Tự do</button>
+      <button class="drawer-toggle" data-eye="1.65">Người lớn 1.65m</button>
+      <button class="drawer-toggle" data-eye="1.20">Xe lăn 1.20m</button>
+      <button class="drawer-toggle" data-eye="1.10">Trẻ em 1.10m</button>
+    </div>
+  </div>
+</aside>
 
 <aside class="spec-sheet">
   <div class="spec-head">
@@ -359,6 +444,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true;
 wrap.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -628,7 +714,107 @@ let tourStartTime = 0;
 const TOUR_DUR = 9000; // ms per stop (real wall-clock time)
 let narrTimer = null;
 
-// Architectural overlays (dimension guides + clickable module pins)
+// Live 3D Section Cut state (constant = 999 when OFF -> zero shader recompilation!)
+const sectionPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 999);
+let sectionAxis = 'off';
+let sectionFlip = false;
+let sectionVal = 1.55;
+const sectionRanges = {
+  x: { min: -0.2, max: 11.0, def: 5.4 },
+  y: { min: 0.15, max: 3.30, def: 1.55 },
+  z: { min: -8.2, max: 0.4, def: -3.8 },
+};
+const sectionGuide = new THREE.Group();
+sectionGuide.visible = false;
+const sgPlaneGeo = new THREE.PlaneGeometry(1, 1);
+const sgFill = new THREE.Mesh(
+  sgPlaneGeo,
+  new THREE.MeshBasicMaterial({ color: '#1d4e4a', transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
+);
+const sgBorder = new THREE.LineSegments(
+  new THREE.EdgesGeometry(sgPlaneGeo),
+  new THREE.LineBasicMaterial({ color: '#1d4e4a', transparent: true, opacity: 0.85 })
+);
+sectionGuide.add(sgFill, sgBorder);
+sectionGuide.renderOrder = 14;
+scene.add(sectionGuide);
+
+function applySectionClip(obj) {
+  obj.traverse(ch => {
+    if (!ch.isMesh) return;
+    const ms = Array.isArray(ch.material) ? ch.material : [ch.material];
+    ms.forEach(m => {
+      if (!m) return;
+      m.clippingPlanes = [sectionPlane];
+      m.clipShadows = true;
+      m.needsUpdate = true;
+    });
+  });
+}
+
+function updateSectionCut() {
+  const valEl = document.getElementById('sec-val');
+  const noteEl = document.getElementById('sec-note');
+  const flipBtn = document.getElementById('btn-sec-flip');
+  const slider = document.getElementById('sec-slider');
+  const secBtn = document.getElementById('btn-section');
+  document.querySelectorAll('#sec-axis-row .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.axis === sectionAxis));
+
+  if (sectionAxis === 'off') {
+    sectionPlane.set(new THREE.Vector3(0, -1, 0), 999);
+    sectionGuide.visible = false;
+    valEl.textContent = 'Đang tắt';
+    noteEl.textContent = 'Chọn trục X, Y hoặc Z rồi kéo thanh trượt để cắt xuyên mô hình U-POD.';
+    flipBtn.disabled = true;
+    flipBtn.classList.remove('active');
+    slider.disabled = true;
+    secBtn.classList.remove('active');
+    return;
+  }
+
+  flipBtn.disabled = false;
+  flipBtn.classList.toggle('active', sectionFlip);
+  slider.disabled = false;
+  secBtn.classList.add('active');
+  sectionGuide.visible = true;
+  const s = sectionFlip ? 1 : -1;
+  if (sectionAxis === 'x') {
+    sectionPlane.set(new THREE.Vector3(s, 0, 0), sectionFlip ? -sectionVal : sectionVal);
+    sectionGuide.position.set(sectionVal, 1.7, -3.5);
+    sectionGuide.rotation.set(0, Math.PI / 2, 0);
+    sectionGuide.scale.set(9.6, 4.2, 1);
+  } else if (sectionAxis === 'y') {
+    sectionPlane.set(new THREE.Vector3(0, s, 0), sectionFlip ? -sectionVal : sectionVal);
+    sectionGuide.position.set(5.4, sectionVal, -3.5);
+    sectionGuide.rotation.set(Math.PI / 2, 0, 0);
+    sectionGuide.scale.set(12.2, 9.6, 1);
+  } else {
+    sectionPlane.set(new THREE.Vector3(0, 0, s), sectionFlip ? -sectionVal : sectionVal);
+    sectionGuide.position.set(5.4, 1.7, sectionVal);
+    sectionGuide.rotation.set(0, 0, 0);
+    sectionGuide.scale.set(12.2, 4.2, 1);
+  }
+  valEl.textContent = `${sectionAxis.toUpperCase()} = ${sectionVal.toFixed(2).replace('.', ',')} m`;
+  noteEl.textContent = 'Kéo thanh trượt để cắt xuyên mô hình U-POD.';
+}
+
+// Exploded Module View state
+let isExploded = false;
+let explodeCurrent = 0;
+let explodeTarget = 0;
+const explodeItems = [];
+
+// Eye-height WASD mode ('free' or numeric meters)
+let eyeMode = 'free';
+
+// Animated 5-lane Urban Flow circulation group
+let isFlowVisible = false;
+const flowGroup = new THREE.Group();
+flowGroup.visible = false;
+const flowPulses = [];
+scene.add(flowGroup);
+
+// Architectural overlays (dimensions + ergonomics callouts + clickable module pins)
 const dimsGroup = new THREE.Group();
 dimsGroup.visible = false;
 scene.add(dimsGroup);
@@ -706,7 +892,23 @@ function buildDimensionsAndPins() {
   lblAda.position.set(3.45, 0.55, -4.35);
   dimsGroup.add(lblAda);
 
-  // Clickable architectural index pins (visible in Cutaway Roof or Dimensions mode)
+  // Ergonomic height & clearance callouts inside each module
+  const ergoNotes = [
+    { txt: 'Tay vịn 750 mm', pos: [3.0, 1.05, -4.6] },
+    { txt: 'Nút SOS 465 mm', pos: [4.2, 0.72, -4.36] },
+    { txt: 'Tiểu trẻ em 304 mm', pos: [6.0, 0.72, -5.2] },
+    { txt: 'Lavabo / Tã 880 mm', pos: [4.58, 1.18, -3.72] },
+    { txt: 'Tiểu thấp 430 mm', pos: [2.1, 0.78, -5.5] },
+    { txt: '2 Gương LED R105', pos: [10.0, 2.22, -1.3] },
+    { txt: 'Thông thủy 800 mm', pos: [7.4, 0.58, -4.35] },
+  ];
+  ergoNotes.forEach(en => {
+    const sp = makeTextSprite(en.txt, 'rgba(24,26,24,0.88)', '#f6f4ef', 1.42, 0.31);
+    sp.position.set(...en.pos);
+    dimsGroup.add(sp);
+  });
+
+  // Clickable architectural index pins (visible in Cutaway Roof or Ergonomics mode)
   const pins = [
     { idx: 3, label: '04 Nam', pos: [1.2, 3.15, -3.0] },
     { idx: 4, label: '05 Nữ', pos: [9.6, 3.15, -3.0] },
@@ -725,6 +927,67 @@ function buildDimensionsAndPins() {
 }
 buildDimensionsAndPins();
 
+function buildUrbanFlowPaths() {
+  const lanes = [
+    { name: 'Nam', color: '#3b82f6', pts: [[1.2, 0.14, 10.5], [1.2, 0.14, 3.2], [1.2, 0.28, -1.8]] },
+    { name: 'Tiếp cận', color: '#14b8a6', pts: [[3.4, 0.14, 10.5], [3.4, 0.14, 2.5], [3.4, 0.28, -3.2]] },
+    { name: 'Gia đình', color: '#f59e0b', pts: [[5.4, 0.14, 10.5], [5.4, 0.14, 2.5], [5.4, 0.28, -3.2]] },
+    { name: 'Thay tã', color: '#a855f7', pts: [[7.4, 0.14, 10.5], [7.4, 0.14, 2.5], [7.4, 0.28, -3.2]] },
+    { name: 'Nữ', color: '#ec4899', pts: [[9.6, 0.14, 10.5], [9.6, 0.14, 3.2], [9.6, 0.28, -1.8]] },
+  ];
+  const coneGeo = new THREE.ConeGeometry(0.14, 0.34, 6);
+  coneGeo.rotateX(Math.PI / 2); // point tip along +Z local for lookAt
+  lanes.forEach((lane, li) => {
+    const curve = new THREE.CatmullRomCurve3(lane.pts.map(p => new THREE.Vector3(...p)));
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 36, 0.045, 8, false),
+      new THREE.MeshBasicMaterial({ color: lane.color, transparent: true, opacity: 0.72 })
+    );
+    flowGroup.add(tube);
+    const lbl = makeTextSprite(lane.name, lane.color, '#ffffff', 1.35, 0.33);
+    lbl.position.set(lane.pts[0][0], 0.58, lane.pts[0][2]);
+    flowGroup.add(lbl);
+
+    const coneMat = new THREE.MeshBasicMaterial({ color: lane.color });
+    for (let k = 0; k < 6; k++) {
+      const m = new THREE.Mesh(coneGeo, coneMat);
+      flowGroup.add(m);
+      flowPulses.push({ mesh: m, curve, offset: k / 6 + li * 0.04, speed: 0.22 + (li % 2) * 0.03 });
+    }
+  });
+}
+buildUrbanFlowPaths();
+
+function setFlowVisible(on) {
+  isFlowVisible = on;
+  flowGroup.visible = on;
+  document.getElementById('btn-flow').classList.toggle('active', on);
+  if (on && camera.position.z < 5 && camera.position.y < 3) {
+    flyToPose([5.4, 9.5, 16.5], [5.4, 0.8, 1.5], 50, 950);
+  }
+}
+
+function setExploded(on) {
+  isExploded = on;
+  explodeTarget = on ? 1 : 0;
+  document.getElementById('btn-explode').classList.toggle('active', on);
+  if (on) {
+    flyToPose([-9.5, 9.5, 16.5], [5.4, 1.6, -2.5], 48, 1000);
+  }
+}
+
+function setEyeMode(mode) {
+  eyeMode = mode === 'free' ? 'free' : parseFloat(mode);
+  document.querySelectorAll('#eye-grid .drawer-toggle').forEach(b => b.classList.toggle('active', b.dataset.eye === String(mode)));
+  if (eyeMode !== 'free') {
+    const dy = eyeMode - camera.position.y;
+    camera.position.y = eyeMode;
+    controls.target.y += dy * 0.65;
+    if (controls.autoRotate) setOrbitState(false);
+    camAnim = null;
+  }
+}
+
 function syncPinVisibility() {
   pinGroup.visible = isRoofCutaway || isDimsVisible;
 }
@@ -733,8 +996,10 @@ function setRoofCutaway(on) {
   isRoofCutaway = on;
   roofMeshes.forEach(m => { m.visible = !on; });
   const btn = document.getElementById('btn-roof');
-  btn.classList.toggle('active', on);
-  btn.textContent = on ? 'Hiện mái' : 'Bóc mái';
+  if (btn) {
+    btn.classList.toggle('active', on);
+    btn.textContent = on ? 'Hiện mái' : 'Bóc mái';
+  }
   const qBtn = document.getElementById('btn-quick-roof');
   if (qBtn) qBtn.textContent = on ? 'Hiện lại mái che' : 'Bóc mái xem mặt bằng';
   syncPinVisibility();
@@ -743,8 +1008,8 @@ function setRoofCutaway(on) {
 function setDimsVisible(on) {
   isDimsVisible = on;
   dimsGroup.visible = on;
-  const btn = document.getElementById('btn-dims');
-  btn.classList.toggle('active', on);
+  const btn = document.getElementById('btn-ergo');
+  if (btn) btn.classList.toggle('active', on);
   syncPinVisibility();
 }
 
@@ -943,7 +1208,11 @@ function tuneMaterials(root, forceDoubleSide = false) {
     mats.forEach(m => {
       if (!m) return;
       // Fix inverted single-sided normals (including rear technical station enclosure!)
-      if (forceDoubleSide) m.side = THREE.DoubleSide;
+      if (forceDoubleSide) {
+        m.side = THREE.DoubleSide;
+        m.clippingPlanes = [sectionPlane];
+        m.clipShadows = true;
+      }
       const mn = (m.name || '').toLowerCase();
       if (mn.includes('gương') || mn.includes('guong') || mn.includes('mirror')) {
         m.color?.set('#e4ecef');
@@ -1092,6 +1361,12 @@ Promise.all([
       encBox.expandByObject(obj);
     }
   });
+  const utilityGroup = new THREE.Group();
+  const nuFaucetsGroup = new THREE.Group();
+  const famTableGroup = new THREE.Group();
+  const thayTaGroup = new THREE.Group();
+  scene.add(utilityGroup, nuFaucetsGroup, famTableGroup, thayTaGroup);
+
   if (!ribBox.isEmpty()) {
     const rSize = new THREE.Vector3(); const rCenter = new THREE.Vector3();
     ribBox.getSize(rSize); ribBox.getCenter(rCenter);
@@ -1104,7 +1379,7 @@ Promise.all([
     tankBody.position.set(rCenter.x, rCenter.y - 0.04, rCenter.z);
     tankBody.castShadow = true;
     tankBody.receiveShadow = true;
-    scene.add(tankBody);
+    utilityGroup.add(tankBody);
     // Solid water tank lid seated below the top collar
     const tankCap = new THREE.Mesh(
       new THREE.CylinderGeometry(radius * 1.01, radius * 1.01, 0.06, 28),
@@ -1112,7 +1387,7 @@ Promise.all([
     );
     tankCap.position.set(rCenter.x, ribBox.max.y - 0.02, rCenter.z);
     tankCap.castShadow = true;
-    scene.add(tankCap);
+    utilityGroup.add(tankCap);
     // Solid vertical steel stand down to platform base
     const baseY = encBox.isEmpty() ? 0.0 : encBox.min.y;
     const legH = Math.max(0.2, tankBody.position.y - tankH * 0.5 - baseY);
@@ -1122,7 +1397,7 @@ Promise.all([
     );
     tankStand.position.set(rCenter.x, baseY + legH * 0.5, rCenter.z);
     tankStand.castShadow = true;
-    scene.add(tankStand);
+    utilityGroup.add(tankStand);
   }
   if (!encBox.isEmpty()) {
     const eSize = new THREE.Vector3(); const eCenter = new THREE.Vector3();
@@ -1138,7 +1413,7 @@ Promise.all([
     leftRail.position.set(encBox.min.x + railW * 0.5 - 0.02, railY, eCenter.z);
     const rightRail = leftRail.clone();
     rightRail.position.x = encBox.max.x - railW * 0.5 + 0.02;
-    scene.add(frontRail, backRail, leftRail, rightRail);
+    utilityGroup.add(frontRail, backRail, leftRail, rightRail);
     // Inner floor slab so utility bay never looks hollow from above
     const bayFloor = new THREE.Mesh(
       new THREE.BoxGeometry(eSize.x - 0.08, 0.08, eSize.z - 0.08),
@@ -1146,7 +1421,7 @@ Promise.all([
     );
     bayFloor.position.set(eCenter.x, encBox.min.y + 0.06, eCenter.z);
     bayFloor.receiveShadow = true;
-    scene.add(bayFloor);
+    utilityGroup.add(bayFloor);
 
     // Fill the empty LEFT half of the rear technical bay with a realistic wastewater tank,
     // booster pump skid, stainless manifold pipes, and service gauge panel!
@@ -1161,33 +1436,33 @@ Promise.all([
     const wasteTank = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.05, 1.02), matDarkTank);
     wasteTank.position.set(emptyX + 0.05, floorTopY + 0.525, tankZ - 0.06);
     wasteTank.castShadow = true; wasteTank.receiveShadow = true;
-    scene.add(wasteTank);
+    utilityGroup.add(wasteTank);
     // Inspection hatch on top of wastewater tank
     const hatch = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 18), matPipe);
     hatch.position.set(emptyX + 0.05, floorTopY + 1.09, tankZ - 0.06);
-    scene.add(hatch);
+    utilityGroup.add(hatch);
 
     // 2. Booster pump & filtration skid between the two tanks
     const pumpSkid = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.12, 0.65), matDarkTank);
     pumpSkid.position.set(eCenter.x + 0.05, floorTopY + 0.06, tankZ + 0.18);
-    scene.add(pumpSkid);
+    utilityGroup.add(pumpSkid);
     const pumpMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.46, 16), matPump);
     pumpMotor.rotation.z = Math.PI / 2;
     pumpMotor.position.set(eCenter.x + 0.05, floorTopY + 0.28, tankZ + 0.18);
     pumpMotor.castShadow = true;
-    scene.add(pumpMotor);
+    utilityGroup.add(pumpMotor);
     const filterCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.72, 16), matPipe);
     filterCyl.position.set(eCenter.x - 0.22, floorTopY + 0.48, tankZ + 0.26);
-    scene.add(filterCyl);
+    utilityGroup.add(filterCyl);
 
     // 3. Stainless steel connecting manifold pipe between clean water tank, pump & wastewater tank
     const pipeRun = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 12), matPipe);
     pipeRun.rotation.z = Math.PI / 2;
     pipeRun.position.set(eCenter.x + 0.05, floorTopY + 0.72, tankZ - 0.06);
-    scene.add(pipeRun);
+    utilityGroup.add(pipeRun);
     const pipeUp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.65, 12), matPipe);
     pipeUp.position.set(eCenter.x + 0.05, floorTopY + 0.42, tankZ + 0.18);
-    scene.add(pipeUp);
+    utilityGroup.add(pipeUp);
     // Wall-mounted electrical control cabinet inside the enclosure (near the empty side wall)
     const ctrlBox = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.68, 0.22),
@@ -1195,7 +1470,7 @@ Promise.all([
     );
     ctrlBox.position.set(eCenter.x + eSize.x * 0.41, floorTopY + 1.05, encBox.min.z + 0.22);
     ctrlBox.castShadow = true;
-    scene.add(ctrlBox);
+    utilityGroup.add(ctrlBox);
   }
 
   // ------------------------------------------------------------------
@@ -1270,7 +1545,7 @@ Promise.all([
       const aerator = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0125, 0.016, 14), matInox);
       aerator.position.set(0, 0.152, 0.145);
       fg.add(aerator);
-      scene.add(fg);
+      nuFaucetsGroup.add(fg);
     });
   }
 
@@ -1302,11 +1577,11 @@ Promise.all([
   // Two closed diaper/waste bins flanking the back-wall sink in 08 Thay tã (flush to back wall)
   const ttBinL = makeClosedBin(0.38, 0.62, 0.36);
   ttBinL.position.set(6.72, 0.20, -5.16);
-  scene.add(ttBinL);
+  thayTaGroup.add(ttBinL);
 
   const ttBinR = makeClosedBin(0.38, 0.62, 0.36);
   ttBinR.position.set(8.08, 0.20, -5.16);
-  scene.add(ttBinR);
+  thayTaGroup.add(ttBinR);
 
   // Restore ALL 3 clean fold-down baby changing tables with exact non-overlapping clearances!
   const matPP = new THREE.MeshStandardMaterial({ color: '#f2f0ea', roughness: 0.36, metalness: 0.04 });
@@ -1360,19 +1635,52 @@ Promise.all([
   const famTable = makeBabyChangingTable(0.62, 0.44);
   famTable.position.set(4.42, famTableY, -3.37); // spans z=-3.68..-3.06 (clean 19cm gap from lavabo & 4cm from corner!)
   famTable.rotation.y = Math.PI / 2; // mounted flush on lavabo wall, facing +X into the room
-  scene.add(famTable);
+  famTableGroup.add(famTable);
 
   // Tables 2 & 3 — 08 Thay tã (left & right walls, centered cleanly in the 0.70m gap
   // between the back-wall bins [-5.34..-4.98] and wooden benches [-4.23..-3.03]!)
   const ttTableL = makeBabyChangingTable(0.58, 0.44);
   ttTableL.position.set(6.43, 0.86, -4.38);
   ttTableL.rotation.y = Math.PI / 2;
-  scene.add(ttTableL);
+  thayTaGroup.add(ttTableL);
 
   const ttTableR = makeBabyChangingTable(0.58, 0.44);
   ttTableR.position.set(8.37, 0.86, -4.38);
   ttTableR.rotation.y = -Math.PI / 2;
-  scene.add(ttTableR);
+  thayTaGroup.add(ttTableR);
+
+  // Enable live 3D section clipping on all procedural U-POD additions too
+  [utilityGroup, nuFaucetsGroup, famTableGroup, thayTaGroup].forEach(applySectionClip);
+
+  // Build Exploded Module View item offsets
+  upodGltf.scene.updateMatrixWorld(true);
+  const tmpBox = new THREE.Box3();
+  const tmpCenter = new THREE.Vector3();
+  upodGltf.scene.children.forEach(obj => {
+    const nm = (obj.name || '').toLowerCase();
+    if (/^(urbanflow_|fl_sân_đón|ex_móng_kê)/.test(nm)) return;
+    let offset = null;
+    if (nm.startsWith('cl_') || nm.startsWith('co___') || nm.includes('co_dầm') || nm.includes('co_thanh')) {
+      offset = new THREE.Vector3(0, 1.75, 0);
+    } else {
+      tmpBox.setFromObject(obj);
+      if (tmpBox.isEmpty()) return;
+      tmpBox.getCenter(tmpCenter);
+      if (tmpCenter.z < -5.85) offset = new THREE.Vector3(0, 0, -2.1);
+      else if (tmpCenter.x < 2.45) offset = new THREE.Vector3(-1.9, 0, 0);
+      else if (tmpCenter.x > 8.35) offset = new THREE.Vector3(1.9, 0, 0);
+      else if (tmpCenter.x < 4.42) offset = new THREE.Vector3(-0.85, 0, -0.85);
+      else if (tmpCenter.x < 6.39) offset = new THREE.Vector3(0, 0, -0.85);
+      else offset = new THREE.Vector3(0.85, 0, -0.85);
+    }
+    explodeItems.push({ obj, basePos: obj.position.clone(), offset });
+  });
+  explodeItems.push(
+    { obj: utilityGroup, basePos: utilityGroup.position.clone(), offset: new THREE.Vector3(0, 0, -2.1) },
+    { obj: nuFaucetsGroup, basePos: nuFaucetsGroup.position.clone(), offset: new THREE.Vector3(1.9, 0, 0) },
+    { obj: famTableGroup, basePos: famTableGroup.position.clone(), offset: new THREE.Vector3(0, 0, -0.85) },
+    { obj: thayTaGroup, basePos: thayTaGroup.position.clone(), offset: new THREE.Vector3(0.85, 0, -0.85) }
+  );
 
   // ------------------------------------------------------------------
   // 6. LIVELY PULSING OUTDOOR FESTIVAL STAGE (fills the front plaza horizon!)
@@ -1546,11 +1854,58 @@ Promise.all([
   loaderText.textContent = 'Không tải được mô hình 3D.';
 });
 
-// Top toolbar buttons
+// Top toolbar & Architectural Tools Drawer buttons
+const toolsDrawer = document.getElementById('tools-drawer');
+const btnTools = document.getElementById('btn-tools');
+function setToolsOpen(open) {
+  toolsDrawer.classList.toggle('open', open);
+  btnTools.classList.toggle('active', open);
+  btnTools.textContent = open ? 'Công cụ ▴' : 'Công cụ ▾';
+}
+btnTools.addEventListener('click', () => setToolsOpen(!toolsDrawer.classList.contains('open')));
+document.getElementById('btn-section').addEventListener('click', () => {
+  const open = toolsDrawer.classList.contains('open');
+  if (sectionAxis === 'off') {
+    sectionAxis = 'y';
+    sectionVal = sectionRanges.y.def;
+    const sl = document.getElementById('sec-slider');
+    sl.min = sectionRanges.y.min; sl.max = sectionRanges.y.max; sl.value = sectionVal;
+    updateSectionCut();
+    setToolsOpen(true);
+  } else {
+    setToolsOpen(!open);
+  }
+});
+document.querySelectorAll('#sec-axis-row .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    sectionAxis = btn.dataset.axis;
+    if (sectionAxis !== 'off') {
+      const r = sectionRanges[sectionAxis];
+      sectionVal = r.def;
+      const sl = document.getElementById('sec-slider');
+      sl.min = r.min; sl.max = r.max; sl.value = sectionVal;
+    }
+    updateSectionCut();
+  });
+});
+document.getElementById('sec-slider').addEventListener('input', e => {
+  sectionVal = parseFloat(e.target.value);
+  updateSectionCut();
+});
+document.getElementById('btn-sec-flip').addEventListener('click', () => {
+  sectionFlip = !sectionFlip;
+  updateSectionCut();
+});
+
 document.getElementById('btn-tour').addEventListener('click', () => setTourPlaying(!isTourPlaying, !isTourPlaying));
 document.getElementById('btn-roof').addEventListener('click', () => setRoofCutaway(!isRoofCutaway));
 document.getElementById('btn-quick-roof').addEventListener('click', () => setRoofCutaway(!isRoofCutaway));
-document.getElementById('btn-dims').addEventListener('click', () => setDimsVisible(!isDimsVisible));
+document.getElementById('btn-explode').addEventListener('click', () => setExploded(!isExploded));
+document.getElementById('btn-flow').addEventListener('click', () => setFlowVisible(!isFlowVisible));
+document.getElementById('btn-ergo').addEventListener('click', () => setDimsVisible(!isDimsVisible));
+document.querySelectorAll('#eye-grid .drawer-toggle').forEach(btn => {
+  btn.addEventListener('click', () => setEyeMode(btn.dataset.eye));
+});
 document.getElementById('btn-orbit').addEventListener('click', () => setOrbitState(!controls.autoRotate));
 document.getElementById('btn-night').addEventListener('click', e => {
   const slider = document.getElementById('tod-slider');
@@ -1573,7 +1928,12 @@ btnHq.addEventListener('click', () => {
   btnHq.textContent = isHighQuality ? 'Đồ họa: Cao' : 'Đồ họa: Nhẹ';
 });
 document.getElementById('btn-reset').addEventListener('click', () => {
+  if (sectionAxis !== 'off') { sectionAxis = 'off'; sectionFlip = false; updateSectionCut(); }
+  if (isExploded) setExploded(false);
   if (isRoofCutaway) setRoofCutaway(false);
+  if (isFlowVisible) setFlowVisible(false);
+  if (isDimsVisible) setDimsVisible(false);
+  if (eyeMode !== 'free') setEyeMode('free');
   if (isTourPlaying) setTourPlaying(false);
   flyToCamera(0, true);
 });
@@ -1687,11 +2047,33 @@ function animate(now) {
       if (rIn !== 0) _move.addScaledVector(_right, rIn);
       if (_move.lengthSq() > 1e-6) _move.normalize().multiplyScalar(speed);
       _move.y = yIn * speed * 0.72;
+      if (yIn !== 0 && eyeMode !== 'free') setEyeMode('free');
       const nextY = camera.position.y + _move.y;
       if (nextY < 0.45) _move.y = 0.45 - camera.position.y;
       camera.position.add(_move);
       controls.target.add(_move);
+      if (eyeMode !== 'free') {
+        camera.position.y = eyeMode;
+      }
     }
+  }
+  // Smooth Exploded Module View transition
+  if (Math.abs(explodeCurrent - explodeTarget) > 0.0005) {
+    explodeCurrent += (explodeTarget - explodeCurrent) * Math.min(1, dt * 3.5);
+    const e = explodeCurrent < 0.5
+      ? 2 * explodeCurrent * explodeCurrent
+      : 1 - Math.pow(-2 * explodeCurrent + 2, 2) / 2;
+    explodeItems.forEach(it => it.obj.position.copy(it.basePos).addScaledVector(it.offset, e));
+  }
+  // Animate 5-lane Urban Flow directional pulses
+  if (isFlowVisible && flowPulses.length > 0) {
+    flowPulses.forEach(fp => {
+      const u = (t * fp.speed + fp.offset) % 1;
+      const pos = fp.curve.getPointAt(u);
+      const ahead = fp.curve.getPointAt(Math.min(0.999, u + 0.02));
+      fp.mesh.position.copy(pos);
+      fp.mesh.lookAt(ahead);
+    });
   }
   // Animate pulsing outdoor festival stage (120 BPM beat!)
   const f = window._fest;
