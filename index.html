@@ -67,8 +67,8 @@
   }
   .tool-btn {
     background: transparent; border: none; border-right: 1px solid var(--line);
-    color: var(--ink); font-family: var(--sans); font-size: 11.5px; font-weight: 500;
-    padding: 9px 12px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; white-space: nowrap;
+    color: var(--ink); font-family: var(--sans); font-size: 11px; font-weight: 500;
+    padding: 8px 10px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; white-space: nowrap;
   }
   .tool-btn:last-child { border-right: none; }
   .tool-btn:hover { background: rgba(24,26,24,0.06); }
@@ -276,12 +276,12 @@
 
   @media (max-width: 1180px) {
     .narration-bar {
-      top: 68px; bottom: auto; left: 50%; transform: translateX(-50%);
-      width: min(620px, calc(100vw - 48px));
+      top: 64px; bottom: auto; left: 24px; transform: none;
+      width: calc(100vw - 344px); max-width: 620px; min-width: 260px;
     }
-    .narr-restore { top: 68px; bottom: auto; }
+    .narr-restore { top: 64px; bottom: auto; left: 24px; transform: none; }
     .top-actions { overflow-x: auto; max-width: calc(100vw - 48px); }
-    .stamp-code { display: none; }
+    .stamp { display: none; }
   }
   @media (max-width: 780px) {
     .spec-sheet, .tod-box, .stamp-code { display: none; }
@@ -824,33 +824,44 @@ pinGroup.visible = false;
 const pinSprites = [];
 scene.add(pinGroup);
 
-function makeTextSprite(text, bg = 'rgba(24,26,24,0.88)', fg = '#f6f4ef', scaleX = 1.65, scaleY = 0.42) {
+function makeTextSprite(text, bg = 'rgba(24,26,24,0.92)', fg = '#f6f4ef', scaleX = 1.65, scaleY = 0.42) {
   const cv = document.createElement('canvas');
-  cv.width = 256; cv.height = 64;
+  cv.width = 512; cv.height = 96;
   const ctx = cv.getContext('2d');
+  ctx.font = '600 34px "Be Vietnam Pro", "IBM Plex Mono", sans-serif';
+  const tw = Math.min(cv.width - 44, ctx.measureText(text).width);
+  const pw = tw + 40;
+  const px = (cv.width - pw) * 0.5;
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.strokeStyle = 'rgba(246,244,239,0.45)';
+  ctx.fillRect(px, 12, pw, 72);
+  ctx.strokeStyle = fg === '#181a18' ? 'rgba(24,26,24,0.35)' : 'rgba(246,244,239,0.55)';
   ctx.lineWidth = 3;
-  ctx.strokeRect(1.5, 1.5, cv.width - 3, cv.height - 3);
+  ctx.strokeRect(px + 1.5, 13.5, pw - 3, 69);
   ctx.fillStyle = fg;
-  ctx.font = '600 28px "IBM Plex Mono", monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, cv.width / 2, cv.height / 2 + 1);
+  ctx.fillText(text, cv.width / 2, 49, cv.width - 48);
   const tx = new THREE.CanvasTexture(cv);
   tx.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true }));
+  tx.minFilter = THREE.LinearFilter;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tx,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  }));
   sp.scale.set(scaleX, scaleY, 1);
-  sp.renderOrder = 20;
+  sp.renderOrder = 30;
   return sp;
 }
 
 function buildDimensionsAndPins() {
-  const lineMat = new THREE.LineBasicMaterial({ color: '#1d4e4a', depthTest: false, transparent: true, opacity: 0.92 });
+  const lineMat = new THREE.LineBasicMaterial({ color: '#1d4e4a', depthTest: false, depthWrite: false, transparent: true, opacity: 0.92 });
   const addLine = (a, b) => {
     const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]), lineMat);
-    ln.renderOrder = 15;
+    ln.renderOrder = 10;
     dimsGroup.add(ln);
   };
 
@@ -858,14 +869,14 @@ function buildDimensionsAndPins() {
   const zFront = 1.15, yD = 0.08;
   addLine([0.0, yD, zFront], [10.8, yD, zFront]);
   [0.0, 2.4, 4.4, 6.4, 8.4, 10.8].forEach(x => addLine([x, yD, zFront - 0.35], [x, yD, zFront + 0.35]));
-  const lblW = makeTextSprite('10,80 m', '#1d4e4a', '#f6f4ef', 1.75, 0.44);
-  lblW.position.set(5.4, 0.45, zFront + 0.65);
+  const lblW = makeTextSprite('10,80 m', '#1d4e4a', '#f6f4ef', 1.95, 0.36);
+  lblW.position.set(5.4, 0.65, zFront + 0.65);
   dimsGroup.add(lblW);
 
   // Module bay dimensions along front rail
   [[1.2, '2,40 m'], [3.4, '2,00 m'], [5.4, '2,00 m'], [7.4, '2,00 m'], [9.6, '2,40 m']].forEach(([cx, txt]) => {
-    const sp = makeTextSprite(txt, 'rgba(246,244,239,0.95)', '#181a18', 1.25, 0.32);
-    sp.position.set(cx, 0.25, zFront - 0.05);
+    const sp = makeTextSprite(txt, 'rgba(246,244,239,0.96)', '#181a18', 1.45, 0.27);
+    sp.position.set(cx, 0.44, zFront - 0.05);
     dimsGroup.add(sp);
   });
 
@@ -874,36 +885,36 @@ function buildDimensionsAndPins() {
   addLine([xSide, yD, -6.0], [xSide, yD, 0.0]);
   addLine([xSide - 0.35, yD, -6.0], [xSide + 0.35, yD, -6.0]);
   addLine([xSide - 0.35, yD, 0.0], [xSide + 0.35, yD, 0.0]);
-  const lblD = makeTextSprite('6,00 m', '#1d4e4a', '#f6f4ef', 1.60, 0.40);
-  lblD.position.set(xSide - 0.75, 0.42, -3.0);
+  const lblD = makeTextSprite('6,00 m', '#1d4e4a', '#f6f4ef', 1.80, 0.34);
+  lblD.position.set(xSide - 0.75, 0.65, -3.0);
   dimsGroup.add(lblD);
 
   // Ø 1.500 mm wheelchair turning circle inside 06 Tiếp cận
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.73, 0.76, 48),
-    new THREE.MeshBasicMaterial({ color: '#1d4e4a', side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthTest: false })
+    new THREE.MeshBasicMaterial({ color: '#1d4e4a', side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false })
   );
   ring.rotation.x = -Math.PI / 2;
   ring.position.set(3.45, 0.23, -4.35);
-  ring.renderOrder = 16;
+  ring.renderOrder = 12;
   dimsGroup.add(ring);
 
-  const lblAda = makeTextSprite('Ø 1.500 mm', '#1d4e4a', '#f6f4ef', 1.45, 0.36);
-  lblAda.position.set(3.45, 0.55, -4.35);
+  const lblAda = makeTextSprite('Ø 1.500 mm', '#1d4e4a', '#f6f4ef', 1.45, 0.27);
+  lblAda.position.set(3.45, 0.42, -4.35);
   dimsGroup.add(lblAda);
 
-  // Ergonomic height & clearance callouts inside each module
+  // Compact ergonomic height & clearance callouts inside each module
   const ergoNotes = [
     { txt: 'Tay vịn 750 mm', pos: [3.0, 1.05, -4.6] },
-    { txt: 'Nút SOS 465 mm', pos: [4.2, 0.72, -4.36] },
+    { txt: 'Nút SOS 465 mm', pos: [4.2, 0.78, -4.36] },
     { txt: 'Tiểu trẻ em 304 mm', pos: [6.0, 0.72, -5.2] },
-    { txt: 'Lavabo / Tã 880 mm', pos: [4.58, 1.18, -3.72] },
-    { txt: 'Tiểu thấp 430 mm', pos: [2.1, 0.78, -5.5] },
-    { txt: '2 Gương LED R105', pos: [10.0, 2.22, -1.3] },
-    { txt: 'Thông thủy 800 mm', pos: [7.4, 0.58, -4.35] },
+    { txt: 'Lavabo / Tã 880 mm', pos: [4.58, 1.22, -3.72] },
+    { txt: 'Tiểu thấp 430 mm', pos: [2.1, 0.80, -5.5] },
+    { txt: '2 Gương LED R105', pos: [10.0, 2.24, -1.3] },
+    { txt: 'Thông thủy 800 mm', pos: [7.4, 0.62, -4.35] },
   ];
   ergoNotes.forEach(en => {
-    const sp = makeTextSprite(en.txt, 'rgba(24,26,24,0.88)', '#f6f4ef', 1.42, 0.31);
+    const sp = makeTextSprite(en.txt, 'rgba(24,26,24,0.92)', '#f6f4ef', 1.15, 0.215);
     sp.position.set(...en.pos);
     dimsGroup.add(sp);
   });
